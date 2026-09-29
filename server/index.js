@@ -100,7 +100,7 @@ const distPath = path.join(__dirname, '..', 'dist');
 app.use(express.static(distPath, { index: false }));
 
 // Fallback all routes to index.html to support React Router SPA, and inject GTM/Meta
-app.get('*', async (req, res) => {
+app.get(/(.*)/, async (req, res) => {
   try {
     let html = await fs.readFile(path.join(distPath, 'index.html'), 'utf-8');
     const settings = await getSettings();
