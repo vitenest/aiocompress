@@ -305,7 +305,7 @@ export default function HomePage() {
 
             {/* ── Top Ad Banner ── */}
             <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'center' }}>
-              <AdSlot placement="top-banner" minHeight={90} maxWidth={728} desktop={true} mobile={true} enabled={true} />
+              <AdSlot placement="top" minHeight={90} maxWidth={728} desktop={true} mobile={true} enabled={true} />
             </div>
 
             {/* ── Compression Workspace Preview w/ Rails ── */}

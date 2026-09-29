@@ -27,20 +27,7 @@ interface SourceOption {
   note?:    string;
 }
 
-const SOURCE_OPTIONS: SourceOption[] = [
-
-  {
-    value: 'url',
-    label: 'From URL',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M6.5 9.5a3.5 3.5 0 005 0l2-2a3.5 3.5 0 00-5-5L7.5 3.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
-        <path d="M9.5 6.5a3.5 3.5 0 00-5 0l-2 2a3.5 3.5 0 005 5L8.5 12.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
-      </svg>
-    ),
-  },
-
-];
+const SOURCE_OPTIONS: SourceOption[] = [];
 
 /* ─────────────────────────────────────────────
    Helper for filtering files by type
@@ -76,8 +63,6 @@ export function CompressorWorkspace({
   const [isDragging, setIsDragging] = useState(false);
   const dropzoneRef = useRef<HTMLDivElement>(null);
 
-  // Source dropdown
-  const [sourceOpen, setSourceOpen] = useState(false);
 
   // Filter Modal
   const [filterModalOpen, setFilterModalOpen] = useState(false);
@@ -93,7 +78,6 @@ export function CompressorWorkspace({
 
   // Compress state
   const [workflowState, setWorkflowState] = useState<'upload' | 'processing' | 'completed'>('upload');
-  const [downloadToken, setDownloadToken] = useState<string | null>(null);
   
   const handleCompress = async () => {
     setWorkflowState('processing');
@@ -204,13 +188,6 @@ export function CompressorWorkspace({
     }
   }, [addFiles]);
 
-  /* ── Close dropdown on outside click ── */
-  const sourceWrapRef = useRef<HTMLDivElement>(null);
-  const onSourceBlur  = (e: React.FocusEvent) => {
-    if (!sourceWrapRef.current?.contains(e.relatedTarget as Node)) {
-      setSourceOpen(false);
-    }
-  };
 
   const hasFiles = files.length > 0;
   const totalSize = files.reduce((s, f) => s + f.size, 0);
@@ -318,10 +295,6 @@ export function CompressorWorkspace({
                       isDragging={isDragging}
                       onSelectFiles={() => fileInputRef.current?.click()}
                       onSelectFolder={() => folderInputRef.current?.click()}
-                      sourceOpen={sourceOpen}
-                      setSourceOpen={setSourceOpen}
-                      onSourceSelect={handleSourceSelect}
-                      sourceWrapRef={sourceWrapRef}
                     />
                   ) : (
                     <FileQueue
@@ -461,56 +434,16 @@ export function CompressorWorkspace({
 }
 
 /* ─────────────────────────────────────────────
-   Source Dropdown Menu
-───────────────────────────────────────────── */
-function SourceDropdownMenu({
-  options,
-  onSelect,
-}: {
-  options: SourceOption[];
-  onSelect: (v: SourceValue) => void;
-}) {
-  return (
-    <div className="source-dropdown" role="listbox" aria-label="File source">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          className={`source-dropdown__item ${opt.note ? 'source-dropdown__item--has-note' : ''}`}
-          role="option"
-          aria-selected={false}
-          type="button"
-          onClick={() => onSelect(opt.value)}
-        >
-          <span className="source-dropdown__icon">{opt.icon}</span>
-          <span className="source-dropdown__label">{opt.label}</span>
-          {opt.note && (
-            <span className="source-dropdown__note">{opt.note}</span>
-          )}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────
    Dropzone Empty State
 ───────────────────────────────────────────── */
 function DropzoneEmpty({
   isDragging,
   onSelectFiles,
   onSelectFolder,
-  sourceOpen,
-  setSourceOpen,
-  onSourceSelect,
-  sourceWrapRef,
 }: {
   isDragging:     boolean;
   onSelectFiles:  () => void;
   onSelectFolder: () => void;
-  sourceOpen:     boolean;
-  setSourceOpen:  (v: boolean | ((prev: boolean) => boolean)) => void;
-  onSourceSelect: (v: SourceValue) => void;
-  sourceWrapRef:  React.RefObject<HTMLDivElement>;
 }) {
   return (
     <div className="dropzone-empty" onClick={onSelectFiles} style={{ cursor: 'default' }}>
