@@ -116,6 +116,13 @@ app.get('*', async (req, res) => {
       'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
       })(window,document,'script','dataLayer','${settings.gtmId}');</script>
       `;
+      
+      const injectedBody = `
+      <!-- Google Tag Manager (noscript) -->
+      <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${settings.gtmId}"
+      height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+      `;
+      html = html.replace('<body>', `<body>${injectedBody}`);
     }
     
     injectedHead += `
