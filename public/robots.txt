@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /job
+Disallow: /process
+Disallow: /download
+Disallow: /temporary
+
+Sitemap: https://aiocompress.com/sitemap.xml

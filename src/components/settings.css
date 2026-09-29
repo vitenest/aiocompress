@@ -1,0 +1,226 @@
+/* ============================================================
+   AIOCompress — Settings System Styles
+   ============================================================ */
+
+.settings-panel {
+  background: var(--color-white);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.settings-panel__header {
+  margin-bottom: var(--space-2);
+}
+
+.settings-panel__title {
+  font-size: var(--text-lg);
+  font-weight: var(--fw-semi);
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+}
+
+.settings-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-group {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.settings-group--sub {
+  margin-left: 35%; /* align with control area roughly */
+  background: var(--color-section-bg);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  position: relative;
+}
+
+.settings-group--sub::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 50%;
+  width: 20px;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.settings-label {
+  flex-shrink: 0;
+  width: 200px; /* Label width */
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  color: var(--color-text);
+  padding-top: 8px; /* align with input */
+}
+
+.settings-control {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-help {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.range-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.range-input {
+  flex: 1;
+  accent-color: var(--color-accent);
+}
+
+.range-val {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-semi);
+  color: var(--color-text);
+  min-width: 48px;
+  text-align: right;
+}
+
+.range-labels {
+  display: flex;
+  justify-content: space-between;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+}
+
+.sub-options {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.settings-advanced {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.settings-advanced__trigger {
+  background: none;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  color: var(--color-text-sec);
+  cursor: pointer;
+  transition: color var(--duration-fast);
+}
+
+.settings-advanced__trigger:hover {
+  color: var(--color-text);
+}
+
+.settings-advanced__content {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background: var(--color-section-bg);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.settings-cta {
+  margin-top: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.settings-cta__info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-sec);
+  flex-wrap: wrap;
+}
+
+.settings-cta__stat strong {
+  color: var(--color-text);
+  font-weight: var(--fw-semi);
+}
+
+.settings-cta__sep {
+  color: var(--color-border);
+}
+
+.settings-cta__btn {
+  min-width: 220px;
+  gap: var(--space-2);
+}
+
+@media (max-width: 768px) {
+  .settings-group {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  
+  .settings-label {
+    width: 100%;
+    padding-top: 0;
+  }
+  
+  .settings-group--sub {
+    margin-left: 0;
+  }
+  
+  .settings-group--sub::before {
+    display: none;
+  }
+  
+  .sub-options {
+    flex-direction: column;
+  }
+  
+  .settings-cta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .settings-cta__info {
+    justify-content: center;
+  }
+}

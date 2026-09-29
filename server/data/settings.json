@@ -1,0 +1,15 @@
+{
+  "gtmId": "",
+  "ads": {
+    "topBanner": "",
+    "bottomBanner": "",
+    "leftRail": "",
+    "rightRail": ""
+  },
+  "seo": {
+    "home": {
+      "title": "AIOCompress - Compress Images, Videos & PDFs",
+      "description": "The ultimate privacy-first file compressor for images, videos, audio and documents."
+    }
+  }
+}
