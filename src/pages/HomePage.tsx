@@ -260,7 +260,31 @@ export default function HomePage() {
 
   return (
     <>
-      <SEO title={route.title} description={route.description} path="/" />
+      <SEO title={route.title} description={route.description} path="/">
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "name": "AIOCompress",
+            "url": "https://aiocompress.com/",
+            "description": "Universal file compression tool for images, videos, audio, PDFs, and more."
+          })}
+        </script>
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            "name": "AIOCompress",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "All",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          })}
+        </script>
+      </SEO>
 
 
 
