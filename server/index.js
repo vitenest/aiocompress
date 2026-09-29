@@ -105,21 +105,24 @@ app.get('*', async (req, res) => {
     let html = await fs.readFile(path.join(distPath, 'index.html'), 'utf-8');
     const settings = await getSettings();
 
-    // Inject GTM if configured
+    const activeGtmId = settings.gtmId || 'GTM-PL3LBTCW';
+    const isAdminRoute = req.path.startsWith('/admin');
+
+    // Inject GTM if configured and not on admin routes
     let injectedHead = '';
-    if (settings.gtmId) {
+    if (activeGtmId && !isAdminRoute) {
       injectedHead += `
       <!-- Google Tag Manager injected by backend -->
       <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
       new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
       j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-      })(window,document,'script','dataLayer','${settings.gtmId}');</script>
+      })(window,document,'script','dataLayer','${activeGtmId}');</script>
       `;
       
       const injectedBody = `
       <!-- Google Tag Manager (noscript) -->
-      <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${settings.gtmId}"
+      <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${activeGtmId}"
       height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       `;
       html = html.replace('<body>', `<body>${injectedBody}`);
