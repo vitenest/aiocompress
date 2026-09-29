@@ -15,19 +15,6 @@ import { CompressionSettings } from './CompressionSettings';
 import { ProcessingScreen } from './ProcessingScreen';
 import { ResultScreen } from './ResultScreen';
 
-/* ─────────────────────────────────────────────
-   Source options config
-───────────────────────────────────────────── */
-type SourceValue = 'device' | 'folder' | 'url' | 'dropbox' | 'gdrive' | 'onedrive';
-
-interface SourceOption {
-  value:    SourceValue;
-  label:    string;
-  icon:     React.ReactNode;
-  note?:    string;
-}
-
-const SOURCE_OPTIONS: SourceOption[] = [];
 
 /* ─────────────────────────────────────────────
    Helper for filtering files by type
@@ -82,14 +69,14 @@ export function CompressorWorkspace({
   const handleCompress = async () => {
     setWorkflowState('processing');
     
-    // In a real flow, this would POST to /api/jobs and set the returned token
-    // For now, we mock the backend response token
-    const mockToken = 'b29a29...mocked...'; 
+
     
     // Mock processing step -> result step
     setTimeout(() => {
-      setDownloadToken(mockToken);
       setWorkflowState('completed');
+      setTimeout(() => {
+        document.getElementById('compressor-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
     }, 3000);
   };
 
@@ -110,18 +97,6 @@ export function CompressorWorkspace({
     prevFilesLength.current = files.length;
   }, [files.length]);
 
-  /* ── Source selection ── */
-  const handleSourceSelect = useCallback((value: SourceValue) => {
-    setSourceOpen(false);
-    switch (value) {
-      case 'device': fileInputRef.current?.click();   break;
-      case 'folder': folderInputRef.current?.click(); break;
-      case 'url':    setUrlModalOpen(true);            break;
-      case 'dropbox':  setCloudProvider('dropbox');  break;
-      case 'gdrive':   setCloudProvider('gdrive');   break;
-      case 'onedrive': setCloudProvider('onedrive'); break;
-    }
-  }, []);
 
   /* ── File input change ── */
   const onFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
