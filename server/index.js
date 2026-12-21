@@ -23,6 +23,9 @@ if (GTM_ID && !/^GTM-[A-Z0-9]+$/.test(GTM_ID)) {
 }
 const gtmId = /^GTM-[A-Z0-9]+$/.test(GTM_ID) ? GTM_ID : '';
 
+// Site key of this website in the ViteNest ad manager
+const VITENEST_KEY = /^vn_[a-f0-9]+$/.test(process.env.VITENEST_KEY?.trim() ?? '') ? process.env.VITENEST_KEY.trim() : 'vn_64ac3ec20f52fd1a369a84a6';
+
 // Usage counter
 app.use('/api', statsRouter);
 
@@ -96,7 +99,7 @@ app.get(/(.*)/, async (req, res) => {
     }
 
     // Ads are managed at vitenest.com. Deferred, so that it starts after the page itself (see src/main.tsx).
-    html = html.replace('</body>', () => `  <script defer src="https://vitenest.com/embed.js" data-site="vn_64ac3ec20f52fd1a369a84a6"></script>
+    html = html.replace('</body>', () => `  <script defer src="https://vitenest.com/embed.js" data-site="${VITENEST_KEY}"></script>
   </body>`);
 
     res.type('html').vary('Accept-Encoding');

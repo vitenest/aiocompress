@@ -7,6 +7,8 @@ import { fileURLToPath } from 'url';
 const STATS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'stats.json');
 const MAX_FILES = 500; // most files the website accepts at once
 
+fs.mkdirSync(path.dirname(STATS), { recursive: true });
+
 let processedFiles = 0;
 try {
   processedFiles = JSON.parse(fs.readFileSync(STATS, 'utf8')).processedFiles || 0;
