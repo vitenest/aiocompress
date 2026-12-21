@@ -25,4 +25,6 @@ dist-ssr
 
 # Written by the server while it runs
 server/data/stats.json
-server/data/contact-messages.jsonl
+
+# Server settings with secrets
+.env

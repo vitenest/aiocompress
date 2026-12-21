@@ -39,7 +39,7 @@ export default function TermsPage() {
         <p>We reserve the right to modify these Terms of Service at any time. Continued use of the application after changes implies acceptance of the new terms.</p>
 
         <h3>11. Contact</h3>
-        <p>If you have any legal inquiries regarding these Terms of Service, please reach out to us via our Contact page.</p>
+        <p>If you have any legal inquiries regarding these Terms of Service, please write to us through the <a href="https://vitenest.com/contact" target="_blank" rel="noopener noreferrer">contact page</a>.</p>
       </div>
     </div>
   );

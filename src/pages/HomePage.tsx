@@ -279,7 +279,7 @@ export default function HomePage() {
 
       {/* ── Content Ad ── */}
       <div className="hp-ad">
-        <AdSlot placement="content" desktop={true} mobile={true} minHeight={90} maxWidth={970} enabled={true} />
+        <AdSlot placement="content" />
       </div>
 
 
@@ -362,7 +362,7 @@ export default function HomePage() {
       </section>
       {/* ── 7.5 Content Ad ── */}
       <div className="hp-ad">
-        <AdSlot placement="content" desktop={true} mobile={true} minHeight={250} maxWidth={728} enabled={true} />
+        <AdSlot placement="content" />
       </div>
       {/* ── 8. Privacy Section ── */}
       <section className="hp-privacy hp-section" aria-labelledby="privacy-heading">

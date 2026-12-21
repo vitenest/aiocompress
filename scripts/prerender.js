@@ -41,6 +41,6 @@ ${[...groups].map(([group, list]) => `## ${group}\n\n${list.map((p) => `- [${p.h
 
 - [Compression guide](${SITE_URL}/compression-guide)
 - [Privacy policy](${SITE_URL}/privacy)
-- [Contact](${SITE_URL}/contact)
+- [Contact](https://vitenest.com/contact)
 `);
 console.log(`Wrote ${routes.length + 1} pages, sitemap.xml and llms.txt`);

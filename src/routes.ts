@@ -50,7 +50,6 @@ export const routes: RouteConfig[] = [
     h1: 'Terms of Service',
     indexable: true,
   },
-  { path: '/contact', title: 'Contact Us | AIOCompress', description: 'Get in touch with the AIOCompress team.', h1: 'Contact Us', indexable: true },
 ];
 
 export function getRoute(path: string): RouteConfig | undefined {

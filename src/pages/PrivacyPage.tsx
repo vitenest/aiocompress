@@ -28,17 +28,17 @@ export default function PrivacyPage() {
         <h3>6. Advertising</h3>
         <p>Ads keep the service free. Ad partners may use cookies and receive technical data such as your IP address. They are not given your files.</p>
 
-        <h3>7. Contact Form</h3>
-        <p>If you write to us through the contact form, we store your name, email address and message so we can answer you.</p>
+        <h3>7. Messages</h3>
+        <p>Messages are sent through the <a href="https://vitenest.com/contact" target="_blank" rel="noopener noreferrer">ViteNest contact page</a>, which receives them so that we can answer you. This website stores no messages and has no accounts.</p>
 
         <h3>8. Security</h3>
         <p>Our website is delivered over an encrypted connection (HTTPS). Because your files stay on your device, their safety also depends on keeping your device and browser up to date.</p>
 
         <h3>9. Your Rights</h3>
-        <p>There are no accounts, and we hold no files of yours. If you sent us a message and want it removed, please ask us through the Contact page.</p>
+        <p>There are no accounts, and we hold no files of yours. If you sent us a message and want it removed, please ask us through the <a href="https://vitenest.com/contact" target="_blank" rel="noopener noreferrer">contact page</a>.</p>
 
         <h3>10. Contact</h3>
-        <p>If you have any questions about this privacy policy, please contact us via our Contact page.</p>
+        <p>If you have any questions about this privacy policy, please write to us through the <a href="https://vitenest.com/contact" target="_blank" rel="noopener noreferrer">contact page</a>.</p>
       </div>
     </div>
   );

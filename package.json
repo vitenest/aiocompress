@@ -23,12 +23,10 @@
     "@mediabunny/aac-encoder": "^1.66.8",
     "@zip.js/zip.js": "^2.27.0",
     "7z-wasm": "^1.2.0",
-    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.4",
     "express": "^5.2.1",
     "fflate": "^0.8.4",
-    "jsonwebtoken": "^9.0.3",
     "mediabunny": "^1.66.8",
     "pdf-lib": "^1.17.1",
     "react": "^19.2.8",
@@ -38,10 +36,8 @@
     "utif2": "^4.1.0"
   },
   "devDependencies": {
-    "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
-    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

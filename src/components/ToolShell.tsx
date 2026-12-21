@@ -22,17 +22,17 @@ export function ToolShell({
   return (
     <div className="tool-shell">
       <div className="tool-shell__rail">
-        <AdSlot placement="left-rail" desktop={true} mobile={false} minHeight={600} maxWidth={160} />
+        <AdSlot placement="left-rail" />
       </div>
       <div className="tool-shell__main">
         <h1 id="tool-title" className="tool-shell__title">{title}</h1>
         <p className="tool-shell__subtitle">{subtitle}</p>
-        <AdSlot placement="top" desktop={true} mobile={true} minHeight={90} maxWidth={728} />
+        <AdSlot placement="top" />
         <CompressorWorkspace accept={accept} filterType={filterType} preset={preset} />
         {children}
       </div>
       <div className="tool-shell__rail">
-        <AdSlot placement="right-rail" desktop={true} mobile={false} minHeight={600} maxWidth={160} />
+        <AdSlot placement="right-rail" />
       </div>
     </div>
   );

@@ -2,6 +2,9 @@ import { LogoMark } from './Logo';
 import { restartCompressor } from '../upload/startCompressing';
 import { Link } from 'react-router-dom';
 
+// Messages go through the contact page of ViteNest
+export const CONTACT = 'https://vitenest.com/contact';
+
 const TOOLS_LINKS = [
   { label: 'Image Compressor', to: '/image-compressor' },
   { label: 'Video Compressor', to: '/video-compressor' },
@@ -17,14 +20,21 @@ const RESOURCE_LINKS = [
   { label: 'Supported Formats', to: '/compression-guide#formats' },
   { label: 'Privacy', to: '/privacy' },
   { label: 'Terms', to: '/terms' },
-  { label: 'Contact', to: '/contact' },
+  { label: 'Contact', to: CONTACT },
 ];
 
 const LEGAL_LINKS = [
   { label: 'Privacy', to: '/privacy' },
   { label: 'Terms', to: '/terms' },
-  { label: 'Contact', to: '/contact' },
+  { label: 'Contact', to: CONTACT },
 ];
+
+/** Pages of this website open here, others in a new tab */
+function FooterLink({ to, label, className }: { to: string; label: string; className: string }) {
+  return to.startsWith('/')
+    ? <Link to={to} className={className}>{label}</Link>
+    : <a href={to} target="_blank" rel="noopener noreferrer" className={className}>{label}</a>;
+}
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -65,9 +75,7 @@ export function Footer() {
             <ul className="site-footer__link-list">
               {RESOURCE_LINKS.map((link) => (
                 <li key={link.to}>
-                  <Link to={link.to} className="site-footer__link">
-                    {link.label}
-                  </Link>
+                  <FooterLink {...link} className="site-footer__link" />
                 </li>
               ))}
             </ul>
@@ -129,9 +137,7 @@ export function Footer() {
             <ul className="site-footer__legal-list">
               {LEGAL_LINKS.map((link) => (
                 <li key={link.to}>
-                  <Link to={link.to} className="site-footer__legal-link">
-                    {link.label}
-                  </Link>
+                  <FooterLink {...link} className="site-footer__legal-link" />
                 </li>
               ))}
             </ul>

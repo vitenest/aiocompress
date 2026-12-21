@@ -19,7 +19,7 @@ const HUBS: Record<ToolPage['group'], string> = {
 
 const Ad = () => (
   <div className="seo-ad">
-    <AdSlot placement="content" desktop={true} mobile={true} minHeight={250} maxWidth={728} enabled={true} />
+    <AdSlot placement="content" />
   </div>
 );
 
@@ -112,9 +112,6 @@ export function SeoToolPage({ page }: { page: ToolPage }) {
           </section>
         </div>
 
-        <div className="seo-ad">
-          <AdSlot placement="footer" desktop={true} mobile={true} minHeight={90} maxWidth={970} enabled={true} />
-        </div>
       </div>
     </>
   );

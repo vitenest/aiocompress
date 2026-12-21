@@ -22,9 +22,6 @@ const WEBSITE = {
   publisher: { '@id': ORGANIZATION['@id'] },
 };
 
-/** The pages whose title can be changed on the admin page. The server makes the same change in the HTML it sends. */
-const ADMIN_KEYS: Record<string, string> = { '/': 'home', '/image-compressor': 'image', '/video-compressor': 'video' };
-
 interface SEOProps {
   /** Title and description come from the route with this path. */
   path?: string;
@@ -38,10 +35,8 @@ interface SEOProps {
 /** Everything search engines and link previews read. React moves these tags into the head by itself. */
 export function SEO({ path, title, noIndex = false, schema = [] }: SEOProps) {
   const route = path ? getRoute(path) : undefined;
-  const admin = typeof window === 'undefined' ? undefined
-    : (window as { __APP_SETTINGS__?: { seo?: Record<string, { title?: string; description?: string }> } }).__APP_SETTINGS__?.seo?.[ADMIN_KEYS[path ?? '']];
-  const pageTitle = admin?.title || route?.title || title || SITE_NAME;
-  const description = (admin?.title && admin.description) || route?.description;
+  const pageTitle = route?.title || title || SITE_NAME;
+  const description = route?.description;
   const url = `${SITE_URL}${path}`;
 
   if (noIndex || !route) {

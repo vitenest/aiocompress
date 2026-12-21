@@ -52,7 +52,7 @@ export function ResultScreen({ originalBytes, compressedBytes, filesProcessed, p
 
       {/* RESULT AD */}
       <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: '2rem' }}>
-        <AdSlot placement="result" desktop={true} mobile={true} minHeight={250} maxWidth={300} enabled={true} />
+        <AdSlot placement="result" />
       </div>
 
       <hr style={{ border: 'none', borderTop: '1px solid var(--color-border)', marginBottom: '3rem' }} />
