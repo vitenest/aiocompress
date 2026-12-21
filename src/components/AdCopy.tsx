@@ -24,7 +24,7 @@ const device = () => (innerWidth < 768 ? 'mobile' : innerWidth < 1024 ? 'tablet'
 function loaderDone() {
   const filled = () => document.querySelector('[data-vitenest-filled]');
   return new Promise<void>((resolve) => {
-    const finish = () => setTimeout(resolve, 600); // it fills a page again 200 ms after it changes
+    const finish = () => setTimeout(resolve, 300); // it fills a page again 200 ms after it changes
     if (filled()) return finish();
     const watch = new MutationObserver(() => filled() && (watch.disconnect(), finish()));
     watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-vitenest-filled'] });

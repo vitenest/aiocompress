@@ -17,10 +17,11 @@ const HUBS: Record<ToolPage['group'], string> = {
   Guide: '/compression-guide',
 };
 
-// Only the first one also shows the "After the content" ad while it has none of its own
-const Ad = ({ first = false }: { first?: boolean }) => (
+// While a place has no ad of its own, it shows the ad of a ready ViteNest place
+const FALLBACK = { content: 'after-content', 'content-2': 'top', 'content-3': 'footer' } as const;
+const Ad = ({ place }: { place: keyof typeof FALLBACK }) => (
   <div className="seo-ad">
-    <AdSlot placement="content" fallback={first ? 'after-content' : undefined} />
+    <AdSlot placement={place} fallback={FALLBACK[place]} />
   </div>
 );
 
@@ -54,7 +55,7 @@ export function SeoToolPage({ page }: { page: ToolPage }) {
           <ToolShell title={page.h1} subtitle={page.answer} accept={page.accept} filterType={page.filterType} preset={page.preset} />
         </section>
 
-        <Ad first />
+        <Ad place="content" />
 
         <div className="seo-content">
           {page.sections.map((section, i) => (
@@ -78,6 +79,7 @@ export function SeoToolPage({ page }: { page: ToolPage }) {
                   </table>
                 </div>
               )}
+              {i === 0 && page.sections.length > 1 && <Ad place="content-2" />}
               {i === 0 && <div className="seo-steps">
                 <h2>How to use it</h2>
                 <ol>{page.steps.map((step) => <li key={step}>{step}</li>)}</ol>
@@ -90,7 +92,7 @@ export function SeoToolPage({ page }: { page: ToolPage }) {
             <ul className="seo-formats">{page.formats.map((f) => <li key={f}>{f}</li>)}</ul>
           </section>
 
-          <Ad />
+          <Ad place="content-3" />
 
           <section>
             <h2>Frequently asked questions</h2>

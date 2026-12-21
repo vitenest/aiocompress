@@ -323,6 +323,10 @@ export default function HomePage() {
       </section>
 
       {/* ── 6. How It Works ── */}
+      <div className="hp-ad">
+        <AdSlot placement="content-3" fallback="footer" />
+      </div>
+
       <section id="how-it-works" className="hp-how hp-section" aria-labelledby="how-heading">
         <div className="container">
           <div className="hp-panel hp-panel--dark">
@@ -362,7 +366,7 @@ export default function HomePage() {
       </section>
       {/* ── 7.5 Content Ad ── */}
       <div className="hp-ad">
-        <AdSlot placement="content" />
+        <AdSlot placement="content-2" fallback="top" />
       </div>
       {/* ── 8. Privacy Section ── */}
       <section className="hp-privacy hp-section" aria-labelledby="privacy-heading">

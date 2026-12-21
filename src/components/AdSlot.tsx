@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { AdCopy } from './AdCopy';
 
-export type AdPlacement = 'top' | 'left-rail' | 'right-rail' | 'content' | 'result-top' | 'result';
+export type AdPlacement = 'top' | 'left-rail' | 'right-rail' | 'content' | 'content-2' | 'content-3' | 'result-top' | 'result' | 'result-bottom';
 
 /**
  * Place names for the ViteNest ad manager (vitenest.com/embed.js). "Find ad places" there lists them,
@@ -12,8 +12,11 @@ const VITENEST_PLACES: Record<AdPlacement, string> = {
   'left-rail': 'left-side',
   'right-rail': 'right-side',
   content: 'between-sections',
+  'content-2': 'between-sections-2',
+  'content-3': 'between-sections-3',
   'result-top': 'above-download',
   result: 'download-screen',
+  'result-bottom': 'below-download',
 };
 
 // The ad manager only answers on the real domain, so localhost shows where the places are

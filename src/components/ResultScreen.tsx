@@ -78,6 +78,8 @@ export function ResultScreen({ originalBytes, compressedBytes, filesProcessed, p
         </a>
       </div>
 
+      <AdSlot placement="result-bottom" fallback="top" />
+
       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-sec)' }}>
         Processed {filesProcessed} {filesProcessed === 1 ? 'file' : 'files'} in {processingSeconds.toFixed(1)} seconds.<br/>
         <strong>Your files never left your device.</strong> Download the result before you close this tab.
