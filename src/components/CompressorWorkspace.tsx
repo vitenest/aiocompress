@@ -23,6 +23,25 @@ import '../upload/upload.css';
 import { CompressionSettings } from './CompressionSettings';
 import { ProcessingScreen } from './ProcessingScreen';
 import { ResultScreen } from './ResultScreen';
+import { AdSlot } from './AdSlot';
+import { AD_SHOWN } from './AdCopy';
+
+/** Brings the compressor into view. The ads above it scroll past on the way. */
+const showWorkspace = () => setTimeout(() => {
+  const workspace = document.getElementById('compressor-workspace');
+  if (!workspace) return;
+  const show = () => workspace.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  show();
+  // An ad that arrives above it a moment later pushes it down: follow it, unless the visitor scrolls themselves
+  const visitorScrolls = ['wheel', 'touchmove', 'keydown'];
+  const stop = () => {
+    removeEventListener(AD_SHOWN, show);
+    visitorScrolls.forEach((type) => removeEventListener(type, stop));
+  };
+  addEventListener(AD_SHOWN, show);
+  visitorScrolls.forEach((type) => addEventListener(type, stop, { passive: true }));
+  setTimeout(stop, 4000);
+}, 50);
 
 
 /* ─────────────────────────────────────────────
@@ -93,6 +112,7 @@ export function CompressorWorkspace({
     setCompressError('');
     setProgress({ phase: 'Compressing', percentage: 0, index: 1, name: files[0].name });
     setWorkflowState('processing');
+    showWorkspace();
     try {
       const next = await compressFiles(files, options, folderMode, controller.signal, setProgress);
       if (result && result.originalBytes === next.originalBytes) {
@@ -102,9 +122,7 @@ export function CompressorWorkspace({
       }
       setResult(next);
       setWorkflowState('completed');
-      setTimeout(() => {
-        document.getElementById('compressor-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 50);
+      showWorkspace();
     } catch (err) {
       if (controller.signal.aborted) return;
       setCompressError(err instanceof Error ? err.message : 'Compression failed. Please try again.');
@@ -163,17 +181,13 @@ export function CompressorWorkspace({
 
   const handleRestart = () => {
     startOver();
-    setTimeout(() => {
-      document.getElementById('compressor-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
+    showWorkspace();
   };
 
   // Scroll to workspace on upload
   const prevFilesLength = useRef(files.length);
   useEffect(() => {
-    if (files.length > 0 && prevFilesLength.current === 0) {
-      document.getElementById('compressor-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (files.length > 0 && prevFilesLength.current === 0) showWorkspace();
     prevFilesLength.current = files.length;
   }, [files.length]);
 
@@ -259,9 +273,12 @@ export function CompressorWorkspace({
   const hasFiles = files.length > 0;
   const isEmpty = workflowState === 'upload' && !hasFiles;
   const totalSize = files.reduce((s, f) => s + f.size, 0);
+  // Each step has new ads above and below the compressor: settings, compressing and the download
+  const step = isEmpty ? '' : workflowState === 'upload' ? 'settings' : workflowState;
 
   return (
     <>
+      {step && <AdSlot key={`above-${step}`} placement="step-above" fallback="top" />}
       <section
         id="compressor-workspace"
         className="workspace-section"
@@ -291,7 +308,7 @@ export function CompressorWorkspace({
                 processingSeconds={result.seconds}
                 warnings={result.warnings}
                 onDownload={handleDownload}
-                onAdjust={() => setWorkflowState('upload')}
+                onAdjust={() => { setWorkflowState('upload'); showWorkspace(); }}
                 onRestart={handleRestart}
               />
             )}
@@ -400,6 +417,7 @@ export function CompressorWorkspace({
           </div>
         </div>
       </section>
+      {step && <AdSlot key={`below-${step}`} placement="step-below" fallback="footer" />}
 
       {/* ── Hidden inputs ── */}
       <input

@@ -32,6 +32,9 @@ function loaderDone() {
   });
 }
 
+/** Sent when an ad appears, which can move what is below it */
+export const AD_SHOWN = 'aiocompress:ad-shown';
+
 interface AdCopyProps {
   /** The ViteNest place whose ad is shown here */
   source: string;
@@ -79,6 +82,7 @@ export function AdCopy({ source, own }: AdCopyProps) {
         navigator.sendBeacon?.(`${base(loader)}/seen?slot=${encodeURIComponent(slot.key)}&ad=${encodeURIComponent(ad.id)}`);
       }, { threshold: 0.5 });
       seen.observe(frame);
+      window.dispatchEvent(new Event(AD_SHOWN));
     });
 
     return () => {
