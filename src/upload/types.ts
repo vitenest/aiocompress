@@ -56,16 +56,10 @@ export interface ValidationResult {
 
 /** App-level upload constraints */
 export interface UploadLimits {
-  /** Maximum bytes per individual file */
-  maxFileSizeBytes: number;
-  /** Maximum total batch size in bytes */
-  maxBatchSizeBytes: number;
   /** Maximum number of files in a single batch */
   maxFileCount: number;
 }
 
 export const DEFAULT_LIMITS: UploadLimits = {
-  maxFileSizeBytes:  2 * 1024 * 1024 * 1024,   // 2 GB per file
-  maxBatchSizeBytes: 10 * 1024 * 1024 * 1024,  // 10 GB total
-  maxFileCount:      500,
+  maxFileCount: 500,
 };

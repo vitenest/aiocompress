@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Written by the server while it runs
+server/data/stats.json
+server/data/contact-messages.jsonl

@@ -4,12 +4,21 @@
 
 import { useRef, useState, useCallback, useEffect } from 'react';
 import type React from 'react';
+import { Link } from 'react-router-dom';
 import { useUploadQueue } from '../upload/useUploadQueue';
 import { UrlImportModal } from '../upload/UrlImportModal';
 import { CloudSourceModal } from '../upload/CloudSourceModal';
 import { FolderStructurePanel } from '../upload/FolderStructurePanel';
 import { CATEGORY_COLORS, formatBytes } from '../upload/utils';
 import type { QueuedFile } from '../upload/types';
+import type { Preset } from '../data/toolPages';
+import { registerTools } from '../webmcp';
+import { RESTART } from '../upload/startCompressing';
+import { NO_PICTURES } from '../compress/types';
+import { FolderDialog } from './FolderDialog';
+import { removeStored } from '../compress/storage';
+import { DEFAULT_OPTIONS, compressFiles, filesFromDrop } from '../upload/compressJob';
+import type { CompressOptions, CompressResult } from '../upload/compressJob';
 import '../upload/upload.css';
 import { CompressionSettings } from './CompressionSettings';
 import { ProcessingScreen } from './ProcessingScreen';
@@ -38,9 +47,11 @@ const isFileMatch = (file: File, filterType: string) => {
 export function CompressorWorkspace({
   accept,
   filterType,
+  preset,
 }: {
   accept?: string;
   filterType?: string;
+  preset?: Preset;
 } = {}) {
   const [state, actions] = useUploadQueue();
   const { files, folderMode, errors, isProcessing, hasFolderFiles } = state;
@@ -59,6 +70,8 @@ export function CompressorWorkspace({
   const [urlModalOpen,   setUrlModalOpen]   = useState(false);
   const [cloudProvider,  setCloudProvider]  = useState<'dropbox' | 'gdrive' | 'onedrive' | null>(null);
 
+  const [folderDialogOpen, setFolderDialogOpen] = useState(false);
+
   // File inputs
   const fileInputRef   = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -66,23 +79,90 @@ export function CompressorWorkspace({
   // Compress state
   const [workflowState, setWorkflowState] = useState<'upload' | 'processing' | 'completed'>('upload');
   
-  const handleCompress = async () => {
-    setWorkflowState('processing');
-    
+  const [progress, setProgress] = useState({ phase: 'Compressing', percentage: 0, index: 0, name: '' });
+  const [result, setResult] = useState<CompressResult | null>(null);
+  const [compressError, setCompressError] = useState('');
+  const abortRef = useRef<AbortController | null>(null);
 
-    
-    // Mock processing step -> result step
-    setTimeout(() => {
+  // Stop the job when leaving the page
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const handleCompress = async (options: CompressOptions) => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setCompressError('');
+    setProgress({ phase: 'Compressing', percentage: 0, index: 1, name: files[0].name });
+    setWorkflowState('processing');
+    try {
+      const next = await compressFiles(files, options, folderMode, controller.signal, setProgress);
+      if (result && result.originalBytes === next.originalBytes) {
+        const same = Math.abs(result.blob.size - next.blob.size) < next.blob.size * 0.01;
+        if (same && !next.warnings.includes(NO_PICTURES)) next.warnings.push('Same size as your last try. These settings make no difference for this file.');
+        void removeStored(result.blob);
+      }
+      setResult(next);
       setWorkflowState('completed');
       setTimeout(() => {
         document.getElementById('compressor-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 50);
-    }, 3000);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setCompressError(err instanceof Error ? err.message : 'Compression failed. Please try again.');
+      setWorkflowState('upload');
+    }
   };
 
-  const handleRestart = () => {
+  const startOver = () => {
+    abortRef.current?.abort();
+    if (result) void removeStored(result.blob);
     clearAll();
+    setResult(null);
+    setCompressError('');
     setWorkflowState('upload');
+  };
+
+  const handleDownload = () => {
+    if (!result) return;
+    const url = URL.createObjectURL(result.blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = result.name;
+    a.click(); // not added to the page, where analytics would record the file name
+    // Safari still needs the address for a moment after the click
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+
+  // What the logo and AI assistants can do here, always with the current files
+  const current = useRef({ startOver, files, workflowState, percentage: progress.percentage, result, compressError, handleCompress, handleDownload });
+  useEffect(() => {
+    current.current = { startOver, files, workflowState, percentage: progress.percentage, result, compressError, handleCompress, handleDownload };
+  });
+  useEffect(() => {
+    const restart = () => current.current.startOver();
+    window.addEventListener(RESTART, restart);
+    const unregister = registerTools({
+      status: () => {
+        const { files: chosen, workflowState: state, percentage, result: done, compressError: error } = current.current;
+        return {
+          state: state === 'upload' ? (chosen.length ? 'ready_to_compress' : 'waiting_for_files') : state,
+          files: chosen.length,
+          totalBytes: chosen.reduce((sum, f) => sum + f.size, 0),
+          ...(state === 'processing' && { percent: percentage }),
+          ...(state === 'completed' && done && { originalBytes: done.originalBytes, compressedBytes: done.blob.size, notes: done.warnings }),
+          ...(error && { error }),
+        };
+      },
+      compress: (options) => void current.current.handleCompress({ ...DEFAULT_OPTIONS, ...options }),
+      download: () => current.current.handleDownload(),
+    });
+    return () => {
+      window.removeEventListener(RESTART, restart);
+      unregister();
+    };
+  }, []);
+
+  const handleRestart = () => {
+    startOver();
     setTimeout(() => {
       document.getElementById('compressor-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 50);
@@ -98,6 +178,14 @@ export function CompressorWorkspace({
   }, [files.length]);
 
 
+  /** On a page for one type of file, asks what to do with a folder that has others too */
+  const askFilter = useCallback((folder: File[]) => {
+    if (!filterType || folder.every((f) => isFileMatch(f, filterType))) return false;
+    setPendingFilterFiles(folder);
+    setFilterModalOpen(true);
+    return true;
+  }, [filterType]);
+
   /* ── File input change ── */
   const onFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.files;
@@ -106,18 +194,11 @@ export function CompressorWorkspace({
     const isFolder = e.target.id === 'folder-input';
     let filesArray = Array.from(raw);
     
-    if (isFolder && filterType) {
-      const matchedCount = filesArray.filter(f => isFileMatch(f, filterType)).length;
-      const hasUnmatchedFiles = matchedCount < filesArray.length;
-
-      if (hasUnmatchedFiles) {
-        setPendingFilterFiles(filesArray);
-        setFilterModalOpen(true);
-        e.target.value = '';
-        return;
-      }
+    if (isFolder && askFilter(filesArray)) {
+      e.target.value = '';
+      return;
     }
-    
+
     if (filesArray.length === 0) {
       e.target.value = '';
       return;
@@ -126,7 +207,7 @@ export function CompressorWorkspace({
     const source = isFolder ? 'device' : 'device';
     await addFiles(filesArray, source);
     e.target.value = '';
-  }, [addFiles, filterType]);
+  }, [addFiles, askFilter]);
 
   const handleFilterModalChoice = async (onlyFiltered: boolean) => {
     if (!pendingFilterFiles || !filterType) {
@@ -148,6 +229,17 @@ export function CompressorWorkspace({
     }
   };
 
+  // A file dropped just outside the drop area would otherwise open in place of the site
+  useEffect(() => {
+    const ignore = (e: DragEvent) => e.preventDefault();
+    window.addEventListener('dragover', ignore);
+    window.addEventListener('drop', ignore);
+    return () => {
+      window.removeEventListener('dragover', ignore);
+      window.removeEventListener('drop', ignore);
+    };
+  }, []);
+
   /* ── Drag handlers ── */
   const onDragEnter = (e: React.DragEvent) => { e.preventDefault(); setIsDragging(true); };
   const onDragLeave = (e: React.DragEvent) => {
@@ -157,14 +249,15 @@ export function CompressorWorkspace({
   const onDrop      = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    const transferred = e.dataTransfer.files;
-    if (transferred.length) {
-      await addFiles(Array.from(transferred), 'drag');
+    const dropped = await filesFromDrop(e.dataTransfer);
+    if (dropped.length) {
+      await addFiles(dropped, 'drag');
     }
   }, [addFiles]);
 
 
   const hasFiles = files.length > 0;
+  const isEmpty = workflowState === 'upload' && !hasFiles;
   const totalSize = files.reduce((s, f) => s + f.size, 0);
 
   return (
@@ -173,70 +266,47 @@ export function CompressorWorkspace({
         id="compressor-workspace"
         className="workspace-section"
         aria-labelledby="workspace-title"
+        data-clarity-mask="true" // keeps file names out of the analytics recordings
       >
-        <div className="container">
-          <div className="workspace-card">
-            {/* ── Card Header ── */}
-            <div className="workspace-card__header">
-              <div className="workspace-card__header-left">
-                <h2 id="workspace-title" className="workspace-card__title">
-                  Compression Workspace
-                </h2>
-                <p className="workspace-card__subtitle">
-                  Advanced multi-format compression with control over size, quality and output.
-                </p>
-              </div>
-
-              {/* Privacy badge */}
-              <div className="workspace-card__header-right hide-mobile" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.875rem', color: '#16A34A', fontWeight: 500 }}>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <path d="M7 1.5L2 4v4.5c0 2.5 2 4.5 5 5.5 3-1 5-3 5-5.5V4L7 1.5z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round"/>
-                  <path d="M5 7.5l1.5 1.5 2.5-2.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                Privacy-first processing
-              </div>
-            </div>
+        <div>
+          <div className={`workspace-card ${isEmpty ? 'workspace-card--empty' : ''}`}>
+            <h2 id="workspace-title" className="sr-only">Compressor</h2>
 
             {/* ── Workflow Views ── */}
             {workflowState === 'processing' && (
               <ProcessingScreen
-                currentFileIndex={Math.max(1, Math.floor(files.length / 2))} // Mock
+                currentFileIndex={progress.index}
                 totalFiles={files.length}
-                currentFileName={files[0]?.file.name || 'document.pdf'}
-                status="Compressing"
+                currentFileName={progress.name}
+                status={progress.phase}
+                percentage={progress.percentage}
               />
             )}
 
-            {workflowState === 'completed' && (
+            {workflowState === 'completed' && result && (
               <ResultScreen
-                originalBytes={totalSize}
-                compressedBytes={Math.floor(totalSize * 0.4)}
-                filesProcessed={files.length}
-                processingSeconds={3.14}
-                onDownload={() => {
-                  // Mock a file download since the backend isn't connected yet
-                  const blob = new Blob(['This is a mock compressed file output generated for the demo frontend.'], { type: 'text/plain' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = 'compressed-files.zip';
-                  document.body.appendChild(a);
-                  a.click();
-                  document.body.removeChild(a);
-                  URL.revokeObjectURL(url);
-                }}
+                originalBytes={result.originalBytes}
+                compressedBytes={result.blob.size}
+                filesProcessed={result.totalFiles}
+                processingSeconds={result.seconds}
+                warnings={result.warnings}
+                onDownload={handleDownload}
+                onAdjust={() => setWorkflowState('upload')}
                 onRestart={handleRestart}
-                onDelete={async () => {
-                  // Mock the delete call
-                  await new Promise(resolve => setTimeout(resolve, 500));
-                  alert('Files deleted securely from server.');
-                  handleRestart();
-                }}
               />
             )}
 
-            {workflowState === 'upload' && (
-              <>
+            {/* Only hidden while compressing, so the chosen settings are still there afterwards */}
+            <div hidden={workflowState !== 'upload'}>
+                {/* ── Compression Error ── */}
+                {compressError && (
+                  <div className="validation-errors" role="alert">
+                    <div className="validation-errors__header">
+                      <span>{compressError}</span>
+                    </div>
+                  </div>
+                )}
+
                 {/* ── Validation Errors ── */}
                 {errors.length > 0 && (
                   <ValidationErrors errors={errors} onDismiss={dismissError} />
@@ -269,7 +339,11 @@ export function CompressorWorkspace({
                     <DropzoneEmpty
                       isDragging={isDragging}
                       onSelectFiles={() => fileInputRef.current?.click()}
-                      onSelectFolder={() => folderInputRef.current?.click()}
+                      onSelectFolder={() => {
+                        // Folders can't be dragged on touch screens
+                        if (matchMedia('(pointer: coarse)').matches) folderInputRef.current?.click();
+                        else setFolderDialogOpen(true);
+                      }}
                     />
                   ) : (
                     <FileQueue
@@ -297,12 +371,12 @@ export function CompressorWorkspace({
                 {hasFiles && (
                   <CompressionSettings 
                     files={files} 
-                    onCompress={handleCompress}
+                    preset={preset}
+                    onCompress={(options) => void handleCompress(options)}
                     isCompressing={false}
                   />
                 )}
-              </>
-            )}
+            </div>
 
             {/* ── Privacy Notice ── */}
             <div className="workspace-privacy">
@@ -321,7 +395,7 @@ export function CompressorWorkspace({
                   strokeLinejoin="round"
                 />
               </svg>
-              Files are processed temporarily and automatically removed according to the platform's cleanup policy.
+              Your files never leave your device. Everything is compressed in your browser.
             </div>
           </div>
         </div>
@@ -354,6 +428,18 @@ export function CompressorWorkspace({
       />
 
       {/* ── Modals ── */}
+      {folderDialogOpen && (
+        <FolderDialog
+          onClose={() => setFolderDialogOpen(false)}
+          onBrowse={() => { setFolderDialogOpen(false); folderInputRef.current?.click(); }}
+          onDropped={(dropped) => {
+            if (!askFilter(dropped)) return false;
+            setFolderDialogOpen(false);
+            return true;
+          }}
+          onAdd={(dropped) => { setFolderDialogOpen(false); void addFiles(dropped, 'drag'); }}
+        />
+      )}
       <UrlImportModal
         open={urlModalOpen}
         onClose={() => setUrlModalOpen(false)}
@@ -421,58 +507,28 @@ function DropzoneEmpty({
   onSelectFolder: () => void;
 }) {
   return (
-    <div className="dropzone-empty" onClick={onSelectFiles} style={{ cursor: 'default' }}>
-      <div className={`dropzone-empty__icon-wrap ${isDragging ? 'dropzone-empty__icon-wrap--active' : ''}`}>
-        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <circle cx="16" cy="16" r="14" fill={isDragging ? '#EEF0FF' : '#F4F5F7'} />
-          <path
-            d="M16 21V11M11 16l5-5 5 5"
-            stroke={isDragging ? '#6366F1' : '#9297A1'}
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+    <div className="dropzone-empty">
+      <div className="choose">
+        <button className="choose__files" onClick={onSelectFiles} id="dropzone-select-files" type="button">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M12 11.5v6M9 14.5h6" />
+          </svg>
+          Choose Files
+        </button>
+        <button className="choose__folder" onClick={onSelectFolder} id="dropzone-select-folder" type="button" aria-label="Choose a folder">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 6a1 1 0 0 1 1-1h5l2.5 3H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6z" />
+          </svg>
+          Folder
+        </button>
       </div>
 
-      <h3 className="dropzone-empty__primary" style={{ fontSize: '1.5rem', fontWeight: 600, color: '#15171C', marginTop: '1.25rem', marginBottom: '0.5rem' }}>
-        {isDragging ? 'Release to add files' : 'Drop files or folders here'}
-      </h3>
-      <p className="dropzone-empty__secondary" style={{ color: '#6F737C', fontSize: '1rem', marginBottom: '2rem' }}>
-        Upload individual files, multiple files or an entire folder.
+      <p className="dropzone-empty__primary">
+        {isDragging ? 'Release to add files' : 'or drop files and folders here'}
       </p>
-
-      <div className="dropzone-empty__actions" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-        <button
-          className="btn btn-primary btn-pill"
-          onClick={onSelectFiles}
-          id="dropzone-select-files"
-          type="button"
-        >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-            <path d="M6.5 1v8M3.5 6l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          Select Files
-        </button>
-        <button
-          className="btn btn-secondary btn-pill"
-          onClick={onSelectFolder}
-          id="dropzone-select-folder"
-          type="button"
-        >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-            <path d="M1 2.5C1 2.22 1.22 2 1.5 2H4.5L6 3.5H11.5C11.78 3.5 12 3.72 12 4V10.5C12 10.78 11.78 11 11.5 11H1.5C1.22 11 1 10.78 1 10.5V2.5Z" stroke="currentColor" strokeWidth="1.25"/>
-          </svg>
-          Select Folder
-        </button>
-        </div>
-
-
-      </div>
-
-      <p className="dropzone-empty__note" style={{ marginTop: '2rem', fontSize: '0.875rem', color: '#9297A1', letterSpacing: '0.01em' }}>
-        Images &middot; Video &middot; Audio &middot; PDF &middot; Documents &middot; Archives
+      <p className="dropzone-empty__note">No file size limit</p>
+      <p className="dropzone-empty__terms">
+        By using this tool, you agree to our <Link to="/terms">Terms of Use</Link>.
       </p>
     </div>
   );

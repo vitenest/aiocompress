@@ -1,5 +1,7 @@
+import { LogoMark } from './Logo';
 import { useState, useEffect, useRef } from 'react';
-import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useNavigationType, useLocation } from 'react-router-dom';
+import { restartCompressor, startCompressing } from '../upload/startCompressing';
 
 const NAV_LINKS = [
   { label: 'Image', to: '/image-compressor' },
@@ -19,23 +21,23 @@ export function Header() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Scroll to the section a link points to, such as /#compressor-workspace. Other links start at the top.
+  const navigation = useNavigationType();
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    else if (navigation !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [location, navigation]);
+
   const handleCompressNow = () => {
-    if (location.pathname === '/') {
-      const el = document.getElementById('compressor-workspace');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
-    }
-    navigate('/#compressor-workspace');
+    if (!startCompressing()) navigate('/#compressor-workspace');
   };
 
   return (
     <header className={`site-header${scrolled ? ' site-header--scrolled' : ''}`} role="banner">
       <div className="container site-header__inner">
         {/* Logo */}
-        <Link to="/" className="site-header__logo" aria-label="AIOCompress home">
-          <span className="logo-mark" aria-hidden="true" />
+        <Link to="/" className="site-header__logo" onClick={restartCompressor} aria-label="AIOCompress home">
+          <LogoMark />
           <span className="logo-text">AIOCompress</span>
         </Link>
 
@@ -89,7 +91,7 @@ export function Header() {
             id="header-compress-now"
             className="btn btn-primary btn-pill"
             onClick={handleCompressNow}
-            aria-label="Scroll to compressor workspace"
+            aria-label="Compress now"
           >
             Compress Now
           </button>
@@ -191,8 +193,8 @@ function MobileMenu({ open, onClose }: MobileMenuProps) {
         aria-label="Navigation menu"
       >
         <div className="mobile-menu__header">
-          <Link to="/" className="site-header__logo" onClick={onClose} aria-label="AIOCompress home">
-            <span className="logo-mark" aria-hidden="true" />
+          <Link to="/" className="site-header__logo" onClick={() => { onClose(); restartCompressor(); }} aria-label="AIOCompress home">
+            <LogoMark />
             <span className="logo-text">AIOCompress</span>
           </Link>
           <button className="mobile-menu__close" onClick={onClose} aria-label="Close navigation menu">

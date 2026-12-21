@@ -58,7 +58,7 @@ async function detectMagic(file: File): Promise<string | null> {
  *  - accepted: QueuedFile[] ready for the queue
  *  - rejected: ValidationError[] with human-readable reasons
  *
- * Also enforces per-batch limits (count, total size) incrementally.
+ * Also enforces the file count limit incrementally.
  */
 export async function validateFiles(
   rawFiles: File[],
@@ -71,7 +71,6 @@ export async function validateFiles(
 
   // Pre-check: would adding these files exceed batch limits?
   const currentCount = existingQueue.length;
-  const currentSize  = existingQueue.reduce((s, f) => s + f.size, 0);
 
   // Build a dedup key set from what's already in queue
   const existingKeys = new Set(
@@ -80,7 +79,6 @@ export async function validateFiles(
 
   // Track running totals across this batch
   let batchCount = currentCount;
-  let batchSize  = currentSize;
 
   for (const file of rawFiles) {
     const name = file.name;
@@ -103,27 +101,7 @@ export async function validateFiles(
       continue;
     }
 
-    // 3. Individual file size
-    if (file.size > limits.maxFileSizeBytes) {
-      const max = formatLimitBytes(limits.maxFileSizeBytes);
-      rejected.push({
-        filename: name,
-        reason: `${name} exceeds the maximum file size of ${max}.`,
-      });
-      continue;
-    }
-
-    // 4. Total batch size
-    if (batchSize + file.size > limits.maxBatchSizeBytes) {
-      const max = formatLimitBytes(limits.maxBatchSizeBytes);
-      rejected.push({
-        filename: name,
-        reason: `Adding ${name} would exceed the total batch limit of ${max}.`,
-      });
-      continue;
-    }
-
-    // 5. Magic byte cross-check (best-effort, non-blocking)
+    // 3. Magic byte cross-check (best-effort, non-blocking)
     //    We detect and warn if the declared MIME doesn't match bytes.
     //    We do NOT reject on mismatch — MIME can be missing or wrong without being malicious.
     let mimeType = file.type || '';
@@ -132,13 +110,12 @@ export async function validateFiles(
       mimeType = detectedMime;
     }
 
-    // 6. Category from extension
+    // 4. Category from extension
     const category = getCategory(ext);
 
     // Accepted
     existingKeys.add(key);
     batchCount++;
-    batchSize += file.size;
 
     accepted.push({
       id:           makeId(),
@@ -154,10 +131,4 @@ export async function validateFiles(
   }
 
   return { accepted, rejected };
-}
-
-function formatLimitBytes(bytes: number): string {
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(0)} GB`;
-  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(0)} MB`;
-  return `${(bytes / 1024).toFixed(0)} KB`;
 }

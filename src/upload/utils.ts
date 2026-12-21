@@ -46,7 +46,7 @@ export const ALL_SUPPORTED_EXTS = new Set([
 export const CATEGORY_COLORS: Record<FileCategory, string> = {
   IMAGE:    '#3B82F6',
   VIDEO:    '#EF4444',
-  AUDIO:    '#8B5CF6',
+  AUDIO:    '#0891B2',
   PDF:      '#DC2626',
   DOCUMENT: '#2563EB',
   ARCHIVE:  '#D97706',

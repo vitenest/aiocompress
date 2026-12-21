@@ -1,47 +1,42 @@
 import type React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { HelmetProvider } from 'react-helmet-async';
+import { lazy, Suspense, useEffect } from 'react';
+import { Routes, Route } from 'react-router-dom';
 import { PageLayout } from './components/PageLayout';
+import { toolPages } from './data/toolPages';
+import { registerFinder } from './webmcp';
 
 // Pages
 import HomePage from './pages/HomePage';
-import DynamicSeoPage from './pages/DynamicSeoPage';
+import { SeoToolPage } from './pages/SeoToolPage';
+import ToolsPage from './pages/ToolsPage';
 import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
 import ContactPage from './pages/ContactPage';
 import CompressionGuidePage from './pages/CompressionGuidePage';
 import NotFoundPage from './pages/NotFoundPage';
-import AdminPage from './pages/AdminPage';
-import { routes } from './routes';
 
-function withLayout(Page: React.ComponentType, noPadding = false): React.ReactElement {
-  return (
-    <PageLayout noPadding={noPadding}>
-      <Page />
-    </PageLayout>
-  );
-}
+// Visitors never open it, so it is loaded only there
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+
+const withLayout = (page: React.ReactElement, noPadding = false) => <PageLayout noPadding={noPadding}>{page}</PageLayout>;
 
 export default function App() {
-  return (
-    <HelmetProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={withLayout(HomePage, true)} />
-          
-          {/* Dynamic SEO Tool Pages */}
-          {routes.filter(r => !['/', '/privacy', '/terms', '/contact', '/compression-guide'].includes(r.path)).map(r => (
-            <Route key={r.path} path={r.path} element={withLayout(DynamicSeoPage)} />
-          ))}
+  useEffect(registerFinder, []);
 
-          <Route path="/privacy" element={withLayout(PrivacyPage)} />
-          <Route path="/terms" element={withLayout(TermsPage)} />
-          <Route path="/contact" element={withLayout(ContactPage)} />
-          <Route path="/compression-guide" element={withLayout(CompressionGuidePage)} />
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="*" element={withLayout(NotFoundPage)} />
-        </Routes>
-      </BrowserRouter>
-    </HelmetProvider>
+  return (
+    <Routes>
+      <Route path="/" element={withLayout(<HomePage />, true)} />
+      {/* The key gives every page a compressor of its own, without files from the page before */}
+      {toolPages.map((page) => (
+        <Route key={page.path} path={page.path} element={withLayout(<SeoToolPage key={page.path} page={page} />)} />
+      ))}
+      <Route path="/tools" element={withLayout(<ToolsPage />)} />
+      <Route path="/privacy" element={withLayout(<PrivacyPage />)} />
+      <Route path="/terms" element={withLayout(<TermsPage />)} />
+      <Route path="/contact" element={withLayout(<ContactPage />)} />
+      <Route path="/compression-guide" element={withLayout(<CompressionGuidePage />)} />
+      <Route path="/admin" element={<Suspense><AdminPage /></Suspense>} />
+      <Route path="*" element={withLayout(<NotFoundPage />)} />
+    </Routes>
   );
 }

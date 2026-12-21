@@ -38,12 +38,7 @@ export function PageShell({
 
   return (
     <>
-      <SEO
-        title={route.title}
-        description={route.description}
-        path={route.path}
-        noIndex={!route.indexable}
-      />
+      <SEO path={route.path} noIndex={!route.indexable} />
       <div className="container">
         {/* Breadcrumbs */}
         {crumbs.length > 1 && (

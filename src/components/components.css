@@ -10,20 +10,13 @@
   z-index: 500;
   width: 100%;
   height: var(--header-h);
-  background: rgba(250, 250, 252, 0.92);
+  background: var(--color-white);
   border-bottom: 1px solid transparent;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition:
-    border-color var(--duration-mid) var(--ease),
-    box-shadow var(--duration-mid) var(--ease),
-    background var(--duration-mid) var(--ease);
+  transition: border-color var(--duration-mid) var(--ease);
 }
 
 .site-header--scrolled {
-  background: rgba(255, 255, 255, 0.96);
   border-bottom-color: var(--color-border);
-  box-shadow: 0 1px 0 var(--color-border);
 }
 
 .site-header__inner {
@@ -44,39 +37,16 @@
 }
 
 .logo-mark {
-  width: 24px;
-  height: 24px;
-  background: var(--color-primary);
-  border-radius: 6px;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
 }
 
-.logo-mark::after {
-  content: '';
-  width: 10px;
-  height: 10px;
-  background: #fff;
-  border-radius: 2px;
-  transform: rotate(12deg);
-}
-
-.logo-mark--light {
-  background: #fff;
-}
-
-.logo-mark--light::after {
-  background: #15171C;
-}
-
 .logo-text {
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   font-weight: var(--fw-bold);
   color: var(--color-text);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
 .logo-text--light {
@@ -124,6 +94,7 @@
 }
 
 .site-header__ext-icon {
+  flex-shrink: 0;
   opacity: 0.5;
 }
 
@@ -170,7 +141,6 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(2px);
   z-index: 600;
   opacity: 0;
   visibility: hidden;
@@ -197,10 +167,10 @@
   flex-direction: column;
   transform: translateX(100%);
   transition: transform var(--duration-slow) var(--ease);
-  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.08);
 }
 
 .mobile-menu--open {
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.08);
   transform: translateX(0);
 }
 
@@ -394,10 +364,12 @@
 
 .site-footer__copy {
   font-size: var(--text-sm);
-  color: #6B7280;
+  color: #8B909B;
 }
 
 .site-footer__copy-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
   color: var(--color-footer-text);
   transition: color var(--duration-fast);
 }
@@ -414,7 +386,7 @@
 
 .site-footer__legal-link {
   font-size: var(--text-sm);
-  color: #6B7280;
+  color: #8B909B;
   transition: color var(--duration-fast);
 }
 
@@ -489,4 +461,117 @@
   .with-side-ads {
     grid-template-columns: 1fr;
   }
+}
+
+/* Keep sections clear of the sticky header when scrolled to */
+#compressor-workspace {
+  scroll-margin-top: calc(var(--header-h) + var(--space-4));
+}
+
+/* Small tablets: the menu follows the logo instead of sitting in the middle, where they would touch */
+@media (max-width: 900px) {
+  .site-header__inner {
+    gap: var(--space-4);
+  }
+
+  .site-header__nav-link {
+    padding-inline: 10px;
+  }
+
+  .site-header__nav {
+    position: static;
+    transform: none;
+  }
+}
+
+/* Phones on their side have little height, so the header scrolls away */
+@media (max-height: 480px) {
+  .site-header {
+    position: relative;
+  }
+}
+
+/* Touch screens: links and small buttons are big enough for a finger */
+@media (pointer: coarse) {
+  .site-header__logo,
+  .site-header__nav-link,
+  .site-footer__link,
+  .site-footer__legal-link,
+  .settings-advanced__trigger,
+  .hp-privacy__link {
+    min-height: 40px;
+  }
+
+  .site-footer__legal-link,
+  .hp-privacy__link {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .site-footer__link-list {
+    gap: 0;
+  }
+
+  .hamburger,
+  button.file-item__remove {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Keep the logo, button and menu inside phone screens */
+@media (max-width: 480px) {
+  .site-header__inner {
+    gap: var(--space-3);
+  }
+
+  .site-header__actions {
+    gap: var(--space-2);
+  }
+
+  .site-header__actions .btn {
+    padding-inline: var(--space-3);
+  }
+
+  .hamburger {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .site-header__logo {
+    gap: 6px;
+  }
+
+  .site-header__logo .logo-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .site-header__logo .logo-text {
+    font-size: 0.9375rem;
+  }
+
+  .site-header__actions .btn {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* Result of a compression */
+.result-sizes {
+  margin-bottom: var(--space-6);
+  font-size: var(--text-lg);
+  color: var(--color-text-sec);
+}
+
+.result-sizes strong {
+  color: var(--color-accent);
+}
+
+.result-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-8);
 }

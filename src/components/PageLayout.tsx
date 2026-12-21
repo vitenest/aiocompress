@@ -1,6 +1,7 @@
 import type React from 'react';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { BottomBarPreview } from './AdSlot';
 
 interface PageLayoutProps {
   children: React.ReactNode;
@@ -20,6 +21,7 @@ export function PageLayout({ children, noPadding = false }: PageLayoutProps) {
         {children}
       </main>
       <Footer />
+      <BottomBarPreview />
     </div>
   );
 }

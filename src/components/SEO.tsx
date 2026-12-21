@@ -1,93 +1,120 @@
-import type React from 'react';
-import { Helmet } from 'react-helmet-async';
-import { SITE_NAME, SITE_URL, DEFAULT_OG_IMAGE } from '../routes';
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, getRoute } from '../routes';
+
+/** Structured data for search engines. React would escape the quotes of normal text inside a script. */
+export function JsonLd({ data }: { data: object }) {
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />;
+}
+
+const ORGANIZATION = {
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  logo: `${SITE_URL}/logo.png`,
+  parentOrganization: { '@type': 'Organization', name: 'ViteNest', url: 'https://vitenest.com' },
+};
+const WEBSITE = {
+  '@type': 'WebSite',
+  '@id': `${SITE_URL}/#website`,
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  inLanguage: 'en',
+  publisher: { '@id': ORGANIZATION['@id'] },
+};
+
+/** The pages whose title can be changed on the admin page. The server makes the same change in the HTML it sends. */
+const ADMIN_KEYS: Record<string, string> = { '/': 'home', '/image-compressor': 'image', '/video-compressor': 'video' };
 
 interface SEOProps {
-  title?: string;
-  description?: string;
-  canonical?: string;
-  ogTitle?: string;
-  ogDescription?: string;
-  ogImage?: string;
-  noIndex?: boolean;
+  /** Title and description come from the route with this path. */
   path?: string;
-  children?: React.ReactNode;
+  /** Only for pages without a route. */
+  title?: string;
+  noIndex?: boolean;
+  /** More schema.org items about this page. */
+  schema?: object[];
 }
 
-export function SEO({
-  title,
-  description,
-  canonical,
-  ogTitle,
-  ogDescription,
-  ogImage = DEFAULT_OG_IMAGE,
-  noIndex = false,
-  path = '',
-  children
-}: SEOProps) {
-  let adminTitle, adminDesc;
-  const adminSeo = (window as any).__APP_SETTINGS__?.seo;
-  if (adminSeo) {
-    if ((path === '' || path === '/') && adminSeo.home?.title) { adminTitle = adminSeo.home.title; adminDesc = adminSeo.home.description; }
-    else if (path === '/image-compressor' && adminSeo.image?.title) { adminTitle = adminSeo.image.title; adminDesc = adminSeo.image.description; }
-    else if (path === '/video-compressor' && adminSeo.video?.title) { adminTitle = adminSeo.video.title; adminDesc = adminSeo.video.description; }
+/** Everything search engines and link previews read. React moves these tags into the head by itself. */
+export function SEO({ path, title, noIndex = false, schema = [] }: SEOProps) {
+  const route = path ? getRoute(path) : undefined;
+  const admin = typeof window === 'undefined' ? undefined
+    : (window as { __APP_SETTINGS__?: { seo?: Record<string, { title?: string; description?: string }> } }).__APP_SETTINGS__?.seo?.[ADMIN_KEYS[path ?? '']];
+  const pageTitle = admin?.title || route?.title || title || SITE_NAME;
+  const description = (admin?.title && admin.description) || route?.description;
+  const url = `${SITE_URL}${path}`;
+
+  if (noIndex || !route) {
+    return (
+      <>
+        <title>{pageTitle}</title>
+        <meta name="robots" content="noindex" />
+      </>
+    );
   }
 
-  const resolvedTitle = adminTitle || title || `${SITE_NAME} — Fast, Private File Compression Online`;
-  const resolvedDesc = adminDesc || description || 'Compress images, videos, audio, PDFs, documents, archives, and folders directly in your browser.';
-  const resolvedCanonical = canonical ?? `${SITE_URL}${path}`;
-  const resolvedOgTitle = ogTitle ?? resolvedTitle;
-  const resolvedOgDesc = ogDescription ?? resolvedDesc;
-
-  const websiteSchema = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": SITE_NAME,
-    "url": SITE_URL
-  };
-
-  const orgSchema = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "ViteNest",
-    "url": "https://vitenest.com",
-    "logo": `${SITE_URL}/logo.png`,
-    "sameAs": []
-  };
-
   return (
-    <Helmet>
-      <title>{resolvedTitle}</title>
-      <meta name="description" content={resolvedDesc} />
-      <link rel="canonical" href={resolvedCanonical} />
+    <>
+      <title>{pageTitle}</title>
+      <meta name="description" content={description} />
+      <link rel="canonical" href={url} />
+      <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+      <meta name="author" content="ViteRank" />
 
-      {noIndex && <meta name="robots" content="noindex, nofollow" />}
-      {!noIndex && <meta name="robots" content="index, follow" />}
-
-      {/* OpenGraph */}
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content={SITE_NAME} />
-      <meta property="og:title" content={resolvedOgTitle} />
-      <meta property="og:description" content={resolvedOgDesc} />
-      <meta property="og:url" content={resolvedCanonical} />
-      <meta property="og:image" content={ogImage} />
+      <meta property="og:title" content={pageTitle} />
+      <meta property="og:description" content={description} />
+      <meta property="og:url" content={url} />
+      <meta property="og:image" content={DEFAULT_OG_IMAGE} />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-
-      {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content={resolvedOgTitle} />
-      <meta name="twitter:description" content={resolvedOgDesc} />
-      <meta name="twitter:image" content={ogImage} />
 
-      {/* Extra */}
-      <meta name="author" content="ViteRank" />
-      <meta name="generator" content="AIOCompress by ViteNest" />
-      
-      <script type="application/ld+json">{JSON.stringify(websiteSchema)}</script>
-      <script type="application/ld+json">{JSON.stringify(orgSchema)}</script>
-
-      {children}
-    </Helmet>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            ORGANIZATION,
+            WEBSITE,
+            {
+              '@type': 'WebPage', '@id': `${url}#page`, url, name: pageTitle, description, inLanguage: 'en',
+              isPartOf: { '@id': WEBSITE['@id'] },
+            },
+            ...schema,
+          ],
+        }}
+      />
+    </>
   );
 }
+
+/** schema.org item for a free tool on this site. */
+export const appSchema = (name: string, path: string, description: string, features: string[]) => ({
+  '@type': 'WebApplication',
+  name,
+  url: `${SITE_URL}${path}`,
+  description,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isAccessibleForFree: true,
+  featureList: features,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  publisher: { '@id': ORGANIZATION['@id'] },
+});
+
+export const faqSchema = (faqs: { question: string; answer: string }[]) => ({
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
+});
+
+export const articleSchema = (headline: string, path: string, description: string) => ({
+  '@type': 'Article',
+  headline,
+  description,
+  image: DEFAULT_OG_IMAGE,
+  mainEntityOfPage: `${SITE_URL}${path}`,
+  author: { '@id': ORGANIZATION['@id'] },
+  publisher: { '@id': ORGANIZATION['@id'] },
+});

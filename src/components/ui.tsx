@@ -1,3 +1,4 @@
+import { JsonLd } from './SEO';
 import React from 'react';
 import { Link } from 'react-router-dom';
 
@@ -84,7 +85,7 @@ export function Card({ hover = false, children, className = '', as: Tag = 'div',
 }
 
 /* ============================================================
-   SectionHeader
+   SectionHeader: the title of a page
    ============================================================ */
 interface SectionHeaderProps {
   eyebrow?: string;
@@ -104,7 +105,7 @@ export function SectionHeader({
   return (
     <div className={`section-header ${centered ? 'section-header--centered' : ''} ${className}`.trim()}>
       {eyebrow && <p className="section-header__eyebrow">{eyebrow}</p>}
-      <h2 className="h2 section-header__title">{title}</h2>
+      <h1 className="h2 section-header__title">{title}</h1>
       {description && <p className="section-header__desc body-lg">{description}</p>}
     </div>
   );
@@ -653,7 +654,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
 
   return (
     <nav aria-label="Breadcrumb" className="breadcrumbs">
-      <script type="application/ld+json">{JSON.stringify(schema)}</script>
+      <JsonLd data={schema} />
       {items.map((crumb, index) => {
         const isLast = index === items.length - 1;
         return (

@@ -1,3 +1,5 @@
+import { LogoMark } from './Logo';
+import { restartCompressor } from '../upload/startCompressing';
 import { Link } from 'react-router-dom';
 
 const TOOLS_LINKS = [
@@ -10,6 +12,7 @@ const TOOLS_LINKS = [
 ];
 
 const RESOURCE_LINKS = [
+  { label: 'All Tools', to: '/tools' },
   { label: 'Compression Guide', to: '/compression-guide' },
   { label: 'Supported Formats', to: '/compression-guide#formats' },
   { label: 'Privacy', to: '/privacy' },
@@ -33,8 +36,8 @@ export function Footer() {
         <div className="site-footer__top">
           {/* Brand */}
           <div className="site-footer__brand">
-            <Link to="/" className="site-footer__logo" aria-label="AIOCompress home">
-              <span className="logo-mark logo-mark--light" aria-hidden="true" />
+            <Link to="/" className="site-footer__logo" onClick={restartCompressor} aria-label="AIOCompress home">
+              <LogoMark light />
               <span className="logo-text logo-text--light">AIOCompress</span>
             </Link>
             <p className="site-footer__tagline">

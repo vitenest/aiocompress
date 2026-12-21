@@ -1,46 +1,68 @@
 import { useState } from 'react';
 import type { QueuedFile } from '../upload/types';
+import type { Preset } from '../data/toolPages';
+import type { CompressOptions } from '../upload/compressJob';
 import './settings.css';
 
 interface CompressionSettingsProps {
   files: QueuedFile[];
-  onCompress: () => void;
+  preset?: Preset;
+  onCompress: (options: CompressOptions) => void;
   isCompressing?: boolean;
 }
 
-export function CompressionSettings({ files, onCompress, isCompressing }: CompressionSettingsProps) {
+const METHOD_NAMES: Record<string, string> = {
+  'Smart Compression': 'Level',
+  'Lossless where supported': 'No quality loss',
+  'Target file size (%)': 'Exact size (%)',
+  'Target file size (MB)': 'Exact size (KB or MB)',
+  'Target quality': 'Quality',
+  'Target video quality': 'Quality',
+  'Target resolution': 'Resolution',
+  'Target maximum bitrate': 'Bitrate',
+};
+
+/** The three choices most people need. All five levels are under "More options". */
+const CHOICES = [
+  { level: 'Fast', title: 'Best quality', desc: 'Looks the same, saves some space' },
+  { level: 'Balanced', title: 'Recommended', desc: 'Good quality, much smaller' },
+  { level: 'Maximum Compression', title: 'Smallest size', desc: 'Lower quality, smallest file' },
+];
+
+export function CompressionSettings({ files, preset, onCompress, isCompressing }: CompressionSettingsProps) {
   const hasVideo = files.some(f => f.category === 'VIDEO');
   const hasImage = files.some(f => f.category === 'IMAGE');
   const isMultiple = files.length > 1;
 
   const [level, setLevel] = useState('Balanced');
-  const [method, setMethod] = useState('Smart Compression');
+  const [chosenMethod, setMethod] = useState(preset?.size ? 'Target file size (MB)' : 'Smart Compression');
   const [targetPercentage, setTargetPercentage] = useState<number>(60);
-  const [targetMb, setTargetMb] = useState<string>('25');
+  const [targetSize, setTargetSize] = useState(String(preset?.size?.value ?? 25));
+  const [targetUnit, setTargetUnit] = useState<'KB' | 'MB'>(preset?.size?.unit ?? 'MB');
   const [targetQuality, setTargetQuality] = useState<number>(80);
   const [targetResolution, setTargetResolution] = useState('Original');
+  const [customResolution, setCustomResolution] = useState('540');
   const [targetBitrate, setTargetBitrate] = useState('Auto');
-  const [outputFormat, setOutputFormat] = useState('Keep original format');
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [customBitrate, setCustomBitrate] = useState('1500');
+  const [chosenFormat, setOutputFormat] = useState<string>(preset?.archive ?? 'Keep original format');
+  const [moreOpen, setMoreOpen] = useState(false);
   const [compatCheck, setCompatCheck] = useState(false);
 
   // Subtitles
   const [subAction, setSubAction] = useState('None');
   const [subFormat, setSubFormat] = useState('SRT');
   const [subMode, setSubMode] = useState('Soft');
+  const [subFile, setSubFile] = useState<File | null>(null);
 
   // Advanced
   const [metaSetting, setMetaSetting] = useState('Remove metadata');
   const [timeSetting, setTimeSetting] = useState('Keep timestamps');
   const [dupSetting, setDupSetting] = useState('Rename duplicates');
 
-  const totalSize = files.reduce((s, f) => s + f.size, 0);
-  const totalSizeStr = formatBytes(totalSize);
-
   // Methods list changes based on media
   const methods = hasVideo
     ? ['Smart Compression', 'Target file size (%)', 'Target file size (MB)', 'Target video quality', 'Target resolution', 'Target maximum bitrate']
-    : ['Smart Compression', 'Maximum Compression', 'Lossless where supported', 'Target file size (%)', 'Target file size (MB)', 'Target quality'];
+    : ['Smart Compression', 'Lossless where supported', 'Target file size (%)', 'Target file size (MB)', 'Target quality'];
 
   // Formats
   let formats = ['Keep original format'];
@@ -52,40 +74,119 @@ export function CompressionSettings({ files, onCompress, isCompressing }: Compre
     formats = ['Keep original format', 'MP4', 'WebM', 'MOV'];
   }
 
+  // The lists change with the selected files, so an earlier choice may no longer exist
+  const method = methods.includes(chosenMethod) ? chosenMethod : methods[0];
+  const outputFormat = formats.includes(chosenFormat) ? chosenFormat : formats[0];
+  const needsSubFile = hasVideo && subAction === 'Upload' && !subFile;
+
+  const bitrateKbps = () => {
+    if (targetBitrate === 'Auto') return undefined;
+    if (targetBitrate === 'Custom') return Number(customBitrate) || undefined;
+    const value = parseInt(targetBitrate, 10);
+    return targetBitrate.endsWith('Mbps') ? value * 1000 : value;
+  };
+
+  const handleClick = () => onCompress({
+    level,
+    method,
+    targetPercentage,
+    targetSize,
+    targetUnit,
+    targetEach: !!preset?.size,
+    targetQuality,
+    targetResolution: targetResolution === 'Custom' ? customResolution : targetResolution,
+    targetBitrateKbps: bitrateKbps(),
+    outputFormat,
+    compat: compatCheck,
+    metadata: metaSetting,
+    timestamps: timeSetting,
+    duplicates: dupSetting,
+    subtitles: { action: hasVideo ? subAction : 'None', format: subFormat, mode: subMode },
+    subtitleFile: hasVideo && subAction === 'Upload' ? subFile : null,
+  });
+
   return (
     <div className="settings-panel">
-      <div className="settings-panel__header">
-        <h3 className="settings-panel__title">Compression Settings</h3>
+      <div className="level-choices" role="radiogroup" aria-label="How small should it be?">
+        {preset?.size && (
+          <label className={`level-choice${method === 'Target file size (MB)' ? ' level-choice--selected' : ''}`}>
+            <input type="radio" name="compression-level" checked={method === 'Target file size (MB)'} onChange={() => setMethod('Target file size (MB)')} />
+            <span className="level-choice__title">Under {targetSize || '…'} {targetUnit}</span>
+            <span className="level-choice__desc">{isMultiple ? 'Every file below this size' : 'Best quality that fits'}</span>
+          </label>
+        )}
+        {CHOICES.filter((choice) => !preset?.size || choice.level !== 'Balanced').map((choice) => {
+          const selected = method === 'Smart Compression' && level === choice.level;
+          return (
+            <label key={choice.level} className={`level-choice${selected ? ' level-choice--selected' : ''}`}>
+              <input
+                type="radio"
+                name="compression-level"
+                checked={selected}
+                onChange={() => { setLevel(choice.level); setMethod('Smart Compression'); }}
+              />
+              <span className="level-choice__title">{choice.title}</span>
+              <span className="level-choice__desc">{choice.desc}</span>
+            </label>
+          );
+        })}
       </div>
 
-      <div className="settings-grid">
-        {/* COMPRESSION LEVEL */}
-        <div className="settings-group">
-          <label className="settings-label">Compression Level</label>
-          <div className="settings-control">
-            <select className="input" value={level} onChange={e => setLevel(e.target.value)}>
-              <option value="Fastest">Fastest</option>
-              <option value="Fast">Fast</option>
-              <option value="Balanced">Balanced</option>
-              <option value="High Compression">High Compression</option>
-              <option value="Maximum Compression">Maximum Compression</option>
-            </select>
-            <p className="settings-help">
-              {level === 'Fastest' && 'Prioritizes processing speed.'}
-              {level === 'Fast' && 'Good balance with faster processing.'}
-              {level === 'Balanced' && 'Recommended for most files.'}
-              {level === 'High Compression' && 'Smaller output with additional processing.'}
-              {level === 'Maximum Compression' && 'Prioritizes the smallest practical output.'}
-            </p>
+      {/* COMPRESS BUTTON */}
+      <div className="settings-cta">
+        <button
+          className="btn btn-primary btn-lg settings-cta__btn"
+          type="button"
+          onClick={handleClick}
+          disabled={isCompressing || needsSubFile}
+          title={needsSubFile ? 'Choose a subtitle file first' : undefined}
+        >
+          {isCompressing ? (
+            <><span className="spinner" /> Compressing...</>
+          ) : (
+            <>
+              <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+                <path d="M7.5 1v9M4.5 7l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M1.5 12h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+              {isMultiple ? `Compress ${files.length} files` : 'Compress'}
+            </>
+          )}
+        </button>
+      </div>
+
+      <div className="settings-advanced">
+        <button type="button" className="settings-advanced__trigger" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true" style={{ transform: moreOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}>
+            <path d="M3 1.5l3.5 3.5-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          More options
+          <span className="settings-advanced__hint">{hasVideo ? 'format, exact size, subtitles' : isMultiple ? 'ZIP type, exact size' : 'format, exact size'}</span>
+        </button>
+      </div>
+
+      {moreOpen && <div className="settings-grid">
+        {method === 'Smart Compression' && (
+          <div className="settings-group">
+            <label className="settings-label" htmlFor="setting-level">Level</label>
+            <div className="settings-control">
+              <select id="setting-level" className="input" value={level} onChange={e => setLevel(e.target.value)}>
+                <option value="Fastest">Fastest (largest file)</option>
+                <option value="Fast">Best quality</option>
+                <option value="Balanced">Recommended</option>
+                <option value="High Compression">Small</option>
+                <option value="Maximum Compression">Smallest</option>
+              </select>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* COMPRESSION METHOD */}
         <div className="settings-group">
-          <label className="settings-label">Compression Method</label>
+          <label className="settings-label" htmlFor="setting-method">Compress by</label>
           <div className="settings-control">
-            <select className="input" value={method} onChange={e => setMethod(e.target.value)}>
-              {methods.map(m => <option key={m} value={m}>{m}</option>)}
+            <select id="setting-method" className="input" value={method} onChange={e => setMethod(e.target.value)}>
+              {methods.map(m => <option key={m} value={m}>{METHOD_NAMES[m]}</option>)}
             </select>
           </div>
         </div>
@@ -106,10 +207,16 @@ export function CompressionSettings({ files, onCompress, isCompressing }: Compre
 
         {method === 'Target file size (MB)' && (
           <div className="settings-group settings-group--sub">
-            <label className="settings-label">Target Size (MB)</label>
+            <label className="settings-label" htmlFor="setting-size">Size</label>
             <div className="settings-control">
-              <input type="number" className="input" min="1" placeholder="25" value={targetMb} onChange={e => setTargetMb(e.target.value)} />
-              <p className="settings-help">The engine will optimize the file toward this size while preserving as much quality as possible.</p>
+              <div className="settings-size">
+                <input id="setting-size" type="number" className="input" min="0" step="any" placeholder="25" value={targetSize} onChange={e => setTargetSize(e.target.value)} />
+                <select className="input" aria-label="KB or MB" value={targetUnit} onChange={e => setTargetUnit(e.target.value as 'KB' | 'MB')}>
+                  <option>KB</option>
+                  <option>MB</option>
+                </select>
+              </div>
+              <p className="settings-help">{isMultiple && !preset?.size ? 'For all files together. Each one gets its share.' : 'The file will be at or below this size if possible.'}</p>
             </div>
           </div>
         )}
@@ -144,8 +251,11 @@ export function CompressionSettings({ files, onCompress, isCompressing }: Compre
                 <option value="360p">360p</option>
                 <option value="Custom">Custom</option>
               </select>
+              {targetResolution === 'Custom' && (
+                <input type="number" className="input" min="120" max="4320" aria-label="Custom resolution (height in pixels)" placeholder="Height in pixels" value={customResolution} onChange={e => setCustomResolution(e.target.value)} />
+              )}
               {targetResolution !== 'Original' && (
-                <p className="settings-help">The source video is already below this resolution. Original resolution will be retained.</p>
+                <p className="settings-help">If the source video is already below this resolution, the original resolution will be retained.</p>
               )}
             </div>
           </div>
@@ -166,6 +276,9 @@ export function CompressionSettings({ files, onCompress, isCompressing }: Compre
                 <option value="10 Mbps">10 Mbps</option>
                 <option value="Custom">Custom</option>
               </select>
+              {targetBitrate === 'Custom' && (
+                <input type="number" className="input" min="50" aria-label="Custom bitrate (kbps)" placeholder="kbps" value={customBitrate} onChange={e => setCustomBitrate(e.target.value)} />
+              )}
               <p className="settings-help">Lower bitrate generally reduces file size but may reduce visual quality.</p>
             </div>
           </div>
@@ -173,10 +286,10 @@ export function CompressionSettings({ files, onCompress, isCompressing }: Compre
 
         {/* OUTPUT FORMAT */}
         <div className="settings-group">
-          <label className="settings-label">Output Format</label>
+          <label className="settings-label" htmlFor="setting-format">Save as</label>
           <div className="settings-control">
-            <select className="input" value={outputFormat} onChange={e => setOutputFormat(e.target.value)}>
-              {formats.map(f => <option key={f} value={f}>{f}</option>)}
+            <select id="setting-format" className="input" value={outputFormat} onChange={e => setOutputFormat(e.target.value)}>
+              {formats.map(f => <option key={f} value={f}>{f === 'Keep original format' ? 'Same format' : f}</option>)}
             </select>
           </div>
         </div>
@@ -184,13 +297,16 @@ export function CompressionSettings({ files, onCompress, isCompressing }: Compre
         {/* VIDEO SUBTITLES */}
         {hasVideo && (
           <div className="settings-group">
-            <label className="settings-label">Subtitle Settings</label>
+            <label className="settings-label">Subtitles</label>
             <div className="settings-control">
               <select className="input mb-2" value={subAction} onChange={e => setSubAction(e.target.value)}>
                 <option value="None">None</option>
-                <option value="Upload">Upload</option>
+                <option value="Upload">Add a Subtitle File</option>
                 <option value="Copy from Original">Copy from Original</option>
               </select>
+              {subAction === 'Upload' && (
+                <input type="file" className="input mb-2" accept=".srt,.ass,.ssa,.vtt" aria-label="Subtitle file" onChange={e => setSubFile(e.target.files?.[0] ?? null)} />
+              )}
               {subAction !== 'None' && (
                 <div className="sub-options">
                   <select className="input" value={subFormat} onChange={e => setSubFormat(e.target.value)}>
@@ -209,108 +325,43 @@ export function CompressionSettings({ files, onCompress, isCompressing }: Compre
           </div>
         )}
 
-        {/* OLD DEVICE COMPAT */}
         <div className="settings-group">
-          <label className="settings-label"></label>
+          <label className="settings-label">Photo and file details</label>
           <div className="settings-control">
-            <label className="checkbox-label">
-              <input type="checkbox" checked={compatCheck} onChange={e => setCompatCheck(e.target.checked)} />
-              <span>Improve compatibility with older devices</span>
-            </label>
-            <p className="settings-help mt-1">Uses more conservative encoding settings that are more likely to work on older phones, TVs and media players.</p>
+            <select className="input" value={metaSetting} onChange={e => setMetaSetting(e.target.value)}>
+              <option value="Remove metadata">Remove</option>
+              <option value="Preserve metadata">Keep</option>
+            </select>
           </div>
         </div>
-
-        {/* ADVANCED */}
-        <div className="settings-advanced">
-          <button type="button" className="settings-advanced__trigger" onClick={() => setAdvancedOpen(!advancedOpen)}>
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true" style={{ transform: advancedOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}>
-              <path d="M3 1.5l3.5 3.5-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            Advanced Settings
-          </button>
-          
-          {advancedOpen && (
-            <div className="settings-advanced__content">
-              <div className="settings-group">
-                <label className="settings-label">Metadata</label>
-                <div className="settings-control">
-                  <select className="input" value={metaSetting} onChange={e => setMetaSetting(e.target.value)}>
-                    <option value="Remove metadata">Remove metadata (Safe)</option>
-                    <option value="Preserve metadata">Preserve metadata</option>
-                  </select>
-                </div>
-              </div>
-              <div className="settings-group">
-                <label className="settings-label">Timestamps</label>
-                <div className="settings-control">
-                  <select className="input" value={timeSetting} onChange={e => setTimeSetting(e.target.value)}>
-                    <option value="Keep timestamps">Keep timestamps (Safe)</option>
-                    <option value="Remove timestamps">Remove timestamps</option>
-                  </select>
-                </div>
-              </div>
-              <div className="settings-group">
-                <label className="settings-label">Duplicates</label>
-                <div className="settings-control">
-                  <select className="input" value={dupSetting} onChange={e => setDupSetting(e.target.value)}>
-                    <option value="Rename duplicates">Rename duplicates (Safe)</option>
-                    <option value="Overwrite duplicate names">Overwrite duplicate names</option>
-                  </select>
-                </div>
+        {isMultiple && (
+          <>
+            <div className="settings-group">
+              <label className="settings-label">File dates</label>
+              <div className="settings-control">
+                <select className="input" value={timeSetting} onChange={e => setTimeSetting(e.target.value)}>
+                  <option value="Keep timestamps">Keep</option>
+                  <option value="Remove timestamps">Remove</option>
+                </select>
               </div>
             </div>
-          )}
-        </div>
-      </div>
+            <div className="settings-group">
+              <label className="settings-label">Files with the same name</label>
+              <div className="settings-control">
+                <select className="input" value={dupSetting} onChange={e => setDupSetting(e.target.value)}>
+                  <option value="Rename duplicates">Rename</option>
+                  <option value="Overwrite duplicate names">Keep the last one</option>
+                </select>
+              </div>
+            </div>
+          </>
+        )}
 
-      {/* COMPRESS BUTTON */}
-      <div className="settings-cta">
-        <div className="settings-cta__info">
-          <span className="settings-cta__stat">
-            Files: <strong>{files.length}</strong>
-          </span>
-          <span className="settings-cta__sep" aria-hidden="true">·</span>
-          <span className="settings-cta__stat">
-            Original: <strong>{totalSizeStr}</strong>
-          </span>
-          {method === 'Target file size (MB)' && targetMb && (
-            <>
-              <span className="settings-cta__sep" aria-hidden="true">·</span>
-              <span className="settings-cta__stat">
-                Target: <strong>{targetMb} MB</strong>
-              </span>
-            </>
-          )}
-        </div>
-        
-        <button
-          className="btn btn-primary btn-lg settings-cta__btn"
-          type="button"
-          onClick={onCompress}
-          disabled={isCompressing}
-        >
-          {isCompressing ? (
-            <><span className="spinner" /> Compressing...</>
-          ) : (
-            <>
-              <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-                <path d="M7.5 1v9M4.5 7l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M1.5 12h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
-              Compress Files
-            </>
-          )}
-        </button>
-      </div>
+        <label className="checkbox-label settings-compat">
+          <input type="checkbox" checked={compatCheck} onChange={e => setCompatCheck(e.target.checked)} />
+          <span>Make it play or open on older devices</span>
+        </label>
+      </div>}
     </div>
   );
-}
-
-function formatBytes(bytes: number) {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }

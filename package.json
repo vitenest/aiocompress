@@ -7,22 +7,35 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "dev": "concurrently \"vite\" \"node server/index.js\"",
-    "build": "tsc -b && vite build",
+    "dev": "concurrently \"vite\" \"node server/dev.js\"",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir node_modules/.tmp/ssr && node scripts/prerender.js && node scripts/compress-assets.js",
     "lint": "oxlint",
     "preview": "vite preview",
     "start": "node server/index.js"
   },
   "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/jpeg": "^1.6.0",
+    "@jsquash/oxipng": "^2.3.0",
+    "@jsquash/webp": "^1.5.0",
+    "@mediabunny/aac-encoder": "^1.66.8",
+    "@zip.js/zip.js": "^2.27.0",
+    "7z-wasm": "^1.2.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.4",
     "express": "^5.2.1",
+    "fflate": "^0.8.4",
     "jsonwebtoken": "^9.0.3",
+    "mediabunny": "^1.66.8",
+    "pdf-lib": "^1.17.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-helmet-async": "^3.0.0",
-    "react-router-dom": "^7.18.4"
+    "react-router-dom": "^7.18.4",
+    "upng-js": "^2.1.0",
+    "utif2": "^4.1.0"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",

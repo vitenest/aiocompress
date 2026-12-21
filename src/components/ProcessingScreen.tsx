@@ -4,13 +4,11 @@ interface ProcessingScreenProps {
   currentFileIndex: number;
   totalFiles: number;
   currentFileName: string;
-  status: string; // e.g. "Analyzing", "Processing", "Packaging", "Finalizing"
+  status: string; // "Compressing" or "Packaging"
+  percentage: number;
 }
 
-export function ProcessingScreen({ currentFileIndex, totalFiles, currentFileName, status }: ProcessingScreenProps) {
-  // Simple fake progress based on file index if we don't have exact bytes
-  const percentage = Math.round((currentFileIndex / totalFiles) * 100);
-
+export function ProcessingScreen({ currentFileIndex, totalFiles, currentFileName, status, percentage }: ProcessingScreenProps) {
   return (
     <div className="processing-screen" style={{ textAlign: 'center', padding: '4rem 1rem' }}>
       <div className="processing-spinner" style={{ marginBottom: '2rem' }}>

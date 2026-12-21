@@ -5,19 +5,31 @@ import { SectionHeader, Input, Button, Card } from '../components/ui';
 export default function ContactPage() {
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const value = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value ?? '';
+    const body = Object.fromEntries(['name', 'email', 'subject', 'message', 'website'].map(id => [id, value(id)]));
     setStatus('submitting');
-    
-    // Simulate network request
-    setTimeout(() => {
+    setError('');
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error();
       setStatus('success');
-    }, 1000);
+    } catch {
+      setError('Your message could not be sent. Please try again.');
+      setStatus('idle');
+    }
   };
 
   return (
     <div className="container" style={{ padding: '3rem 1rem', maxWidth: '600px', margin: '0 auto', minHeight: '70vh' }}>
-      <SEO title="Contact AIOCompress | Fast, Private File Compression" path="/contact" />
+      <SEO path="/contact" />
       
       <SectionHeader 
         title="Contact AIOCompress" 
@@ -57,6 +69,8 @@ export default function ContactPage() {
               <label htmlFor="website">Website</label>
               <input type="text" id="website" name="website" tabIndex={-1} autoComplete="off" />
             </div>
+
+            {error && <p role="alert" style={{ color: 'var(--color-error, #DC2626)' }}>{error}</p>}
 
             <Button type="submit" loading={status === 'submitting'} style={{ marginTop: '0.5rem' }}>
               Send Message

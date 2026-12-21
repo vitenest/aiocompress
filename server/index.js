@@ -4,8 +4,10 @@ import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import fs from 'fs/promises';
 import path from 'path';
+import { gzipSync } from 'zlib';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import { statsRouter } from './stats.js';
 
 dotenv.config();
 
@@ -92,18 +94,102 @@ app.get('/api/public/settings', async (req, res) => {
   res.json(settings);
 });
 
+// Contact form: messages are appended to data/contact-messages.jsonl, one JSON object per line
+app.post('/api/contact', async (req, res) => {
+  const { name, email, subject, message, website } = req.body || {};
+  // Honeypot filled in: a bot. Pretend it worked.
+  if (website) return res.json({ success: true });
+  const fields = [name, email, subject, message];
+  if (!fields.every((f) => typeof f === 'string' && f.trim() && f.length <= 10000)) {
+    return res.status(400).json({ error: 'Please fill in every field.' });
+  }
+  const entry = { receivedAt: new Date().toISOString(), name, email, subject, message };
+  try {
+    await fs.appendFile(path.join(__dirname, 'data', 'contact-messages.jsonl'), JSON.stringify(entry) + '\n');
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Contact message could not be saved:', err);
+    res.status(500).json({ error: 'Your message could not be saved. Please try again.' });
+  }
+});
+
+// Usage counter
+app.use('/api', statsRouter);
+
+// Unknown API routes answer with JSON instead of the website's HTML
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
 // --- STATIC SERVING & HTML INJECTION ---
 // In production, we serve the built Vite files from /dist
 const distPath = path.join(__dirname, '..', 'dist');
 
 // Middleware to serve static files normally, but intercept index.html for injection
-app.use(express.static(distPath, { index: false }));
+// Built files have a fingerprint in their name, so browsers may keep them for good.
+// `npm run build` stores gzipped copies of them; the compression engines are large.
+const ASSET_TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm' };
+const assetOptions = { index: false, immutable: true, maxAge: '1y' };
+const gzippedAssets = express.static(path.join(distPath, 'assets'), {
+  ...assetOptions,
+  setHeaders: (res, file) => {
+    res.setHeader('Content-Type', ASSET_TYPES[path.extname(file.slice(0, -3))]);
+    res.setHeader('Content-Encoding', 'gzip');
+  },
+});
+app.use('/assets', (req, res, next) => {
+  if (!ASSET_TYPES[path.extname(req.path)]) return next();
+  res.vary('Accept-Encoding');
+  if (!req.acceptsEncodings('gzip')) return next();
+  const original = req.url;
+  req.url = `${req.path}.gz`;
+  gzippedAssets(req, res, (err) => {
+    req.url = original;
+    next(err);
+  });
+});
+app.use('/assets', express.static(path.join(distPath, 'assets'), assetOptions));
+app.use('/assets', (req, res) => res.status(404).end());
+app.use(express.static(distPath, { index: false, redirect: false }));
 
-// Fallback all routes to index.html to support React Router SPA, and inject GTM/Meta
+// Pages that were merged into another one
+const MOVED = { '/pdf-compressor/online': '/pdf-compressor' };
+
+// Pages whose title and description can be changed on the admin page. src/components/SEO.tsx makes the same change.
+const ADMIN_SEO = { '/': 'home', '/image-compressor': 'image', '/video-compressor': 'video' };
+const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function applySeo(html, { title, description } = {}) {
+  if (!title) return html;
+  const set = (name, text) => {
+    html = html.replace(new RegExp(`(<meta (?:name|property)="${name}" content=")[^"]*`), (_, start) => start + escapeHtml(text));
+  };
+  html = html.replace(/<title>.*?<\/title>/s, () => `<title>${escapeHtml(title)}</title>`);
+  set('og:title', title);
+  if (description) for (const name of ['description', 'og:description']) set(name, description);
+  return html;
+}
+
+// Every page was written to HTML by scripts/prerender.js. Adds GTM, the admin's settings and the ads to it.
 app.get(/(.*)/, async (req, res) => {
   try {
-    let html = await fs.readFile(path.join(distPath, 'index.html'), 'utf-8');
+    // One address per page, so that search engines don't see copies
+    const clean = `/${req.path.replace(/^\/+|\/+$/g, '')}`;
+    const address = MOVED[clean] ?? clean;
+    if (address !== req.path) return res.redirect(301, address + req.url.slice(req.path.length));
+
+    const isAdmin = address === '/admin';
+    const name = address === '/' ? 'index' : address.slice(1).replaceAll('/', '--');
+    const page = /^\/[a-z0-9/-]*$/.test(address) && !address.includes('--') && address !== '/404' ? path.join(distPath, '.pages', `${name}.html`) : '';
+    let html = isAdmin
+      ? await fs.readFile(path.join(distPath, 'index.html'), 'utf-8')
+      : page && await fs.readFile(page, 'utf-8').catch(() => '');
+    if (!html) {
+      res.status(404);
+      html = await fs.readFile(path.join(distPath, '.pages', '404.html'), 'utf-8');
+    }
+    if (isAdmin) res.set('X-Robots-Tag', 'noindex');
     const settings = await getSettings();
+    html = applySeo(html, settings.seo?.[ADMIN_SEO[address]]);
+    // From Chrome's WebMCP origin trial. Lets AI assistants in Chrome use the actions in src/webmcp.ts.
+    if (process.env.WEBMCP_ORIGIN_TRIAL_TOKEN) res.set('Origin-Trial', process.env.WEBMCP_ORIGIN_TRIAL_TOKEN);
 
     const activeGtmId = settings.gtmId || 'GTM-PL3LBTCW';
     const isAdminRoute = req.path.startsWith('/admin');
@@ -112,12 +198,12 @@ app.get(/(.*)/, async (req, res) => {
     let injectedHead = '';
     if (activeGtmId && !isAdminRoute) {
       injectedHead += `
-      <!-- Google Tag Manager injected by backend -->
+      <!-- Google Tag Manager injected by backend. It waits until the page is ready to use. -->
       <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+      new Date().getTime(),event:'gtm.js'});w.addEventListener('load',function(){setTimeout(function(){var f=d.getElementsByTagName(s)[0],
       j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-      })(window,document,'script','dataLayer','${activeGtmId}');</script>
+      },1500)})})(window,document,'script','dataLayer','${activeGtmId}');</script>
       `;
       
       const injectedBody = `
@@ -125,18 +211,27 @@ app.get(/(.*)/, async (req, res) => {
       <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${activeGtmId}"
       height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       `;
-      html = html.replace('<body>', `<body>${injectedBody}`);
+      html = html.replace('<body>', () => `<body>${injectedBody}`);
     }
     
     injectedHead += `
       <script>
-        window.__APP_SETTINGS__ = ${JSON.stringify(settings)};
+        window.__APP_SETTINGS__ = ${JSON.stringify(settings).replace(/</g, '\\u003c')};
       </script>
     `;
     
-    html = html.replace('</head>', `${injectedHead}</head>`);
+    html = html.replace('</head>', () => `${injectedHead}</head>`);
 
-    res.send(html);
+    // Ads are managed at vitenest.com. The admin page has none, so no ad code runs next to the login.
+    // Deferred, so that it starts after the page itself (see src/main.tsx).
+    if (!isAdminRoute) {
+      html = html.replace('</body>', () => `  <script defer src="https://vitenest.com/embed.js" data-site="vn_64ac3ec20f52fd1a369a84a6"></script>
+  </body>`);
+    }
+
+    res.type('html').vary('Accept-Encoding');
+    if (!req.acceptsEncodings('gzip')) return res.send(html);
+    res.set('Content-Encoding', 'gzip').send(gzipSync(html));
   } catch (err) {
     // If running in dev mode, dist/index.html might not exist. Just send a basic response or proxy to Vite
     res.status(500).send('Frontend build not found. Run "npm run build" first.');
@@ -144,6 +239,15 @@ app.get(/(.*)/, async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+const server = app.listen(PORT, (err) => {
+  if (err) {
+    console.error(err.code === 'EADDRINUSE'
+      ? `Port ${PORT} is already used by another program. Set the PORT environment variable to a free port, such as 3100.`
+      : err);
+    process.exit(1);
+  }
   console.log(`Production server running on port ${PORT}`);
 });
+
+// Node stops uploads that take over 5 minutes by default, which breaks large files
+server.requestTimeout = 0;

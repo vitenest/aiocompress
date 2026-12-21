@@ -1,8 +1,9 @@
+import type React from 'react';
 import { Link } from 'react-router-dom';
-import { SEO } from '../components/SEO';
+import { SEO, appSchema, faqSchema } from '../components/SEO';
 import { Accordion } from '../components/ui';
 import { AdSlot } from '../components/AdSlot';
-import { CompressorWorkspace } from '../components/CompressorWorkspace';
+import { ToolShell } from '../components/ToolShell';
 import { UsageCounter } from '../components/UsageCounter';
 import { getRoute } from '../routes';
 import '../pages/homepage.css';
@@ -22,7 +23,7 @@ const FORMAT_CARDS = [
       </svg>
     ),
     formats: 'JPG, JPEG, PNG, WebP, AVIF, GIF and more',
-    color: '#3B82F6',
+    color: '#2563EB',
     to: '/image-compressor',
   },
   {
@@ -35,7 +36,7 @@ const FORMAT_CARDS = [
       </svg>
     ),
     formats: 'MP4, MOV, MKV, WebM, AVI and more',
-    color: '#EF4444',
+    color: '#2563EB',
     to: '/video-compressor',
   },
   {
@@ -52,7 +53,7 @@ const FORMAT_CARDS = [
       </svg>
     ),
     formats: 'MP3, WAV, AAC, M4A, FLAC, OGG and more',
-    color: '#8B5CF6',
+    color: '#2563EB',
     to: '/audio-compressor',
   },
   {
@@ -83,7 +84,7 @@ const FORMAT_CARDS = [
       </svg>
     ),
     formats: 'ZIP, 7Z, TAR, GZ and more',
-    color: '#D97706',
+    color: '#2563EB',
     to: '/archive-compressor',
   },
   {
@@ -95,15 +96,14 @@ const FORMAT_CARDS = [
       </svg>
     ),
     formats: 'Compress complete folder structures in one operation',
-    color: '#16A34A',
+    color: '#2563EB',
     to: '/folder-compressor',
   },
 ];
 
 const HOW_STEPS = [
   {
-    num: '01',
-    title: 'Upload',
+    title: 'Choose Your Files',
     desc: 'Select individual files, multiple files or an entire folder.',
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -113,7 +113,6 @@ const HOW_STEPS = [
     ),
   },
   {
-    num: '02',
     title: 'Choose Your Compression',
     desc: 'Control compression level, target size, quality, resolution and output format.',
     icon: (
@@ -125,7 +124,6 @@ const HOW_STEPS = [
     ),
   },
   {
-    num: '03',
     title: 'Download',
     desc: 'Download your optimized files or one compressed archive.',
     icon: (
@@ -202,7 +200,7 @@ const WHY_FEATURES = [
   {
     id: 'privacy',
     title: 'Privacy First',
-    desc: 'Files are temporary and automatically removed after processing.',
+    desc: 'Files are compressed in your browser and never leave your device.',
     icon: (
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
         <path d="M9 2L3 5v5c0 3.5 2.5 6 6 7 3.5-1 6-3.5 6-7V5L9 2z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round"/>
@@ -212,11 +210,11 @@ const WHY_FEATURES = [
   },
 ];
 
-const PRIVACY_HIGHLIGHTS = [
-  'Temporary processing',
-  'Automatic cleanup',
-  'Expiring downloads',
-  'No permanent file storage',
+const PRIVACY_STEPS = [
+  { title: 'You choose a file', desc: 'It opens in your browser. Nothing is uploaded.' },
+  { title: 'Your device compresses it', desc: 'All the work happens on your own computer or phone.' },
+  { title: 'You save the result', desc: 'The smaller file goes straight to your downloads.' },
+  { title: 'Close the tab, and it’s gone', desc: 'We never receive your files, so there is nothing for us to delete.' },
 ];
 
 const FAQ_ITEMS = [
@@ -233,7 +231,7 @@ const FAQ_ITEMS = [
   {
     id: 'faq-3',
     question: 'Can I compress an entire folder?',
-    answer: 'Yes. Folder upload can preserve the original directory structure or flatten the files into a single output folder.',
+    answer: 'Yes. Choosing a folder can preserve the original directory structure or flatten the files into a single output folder.',
   },
   {
     id: 'faq-4',
@@ -242,8 +240,8 @@ const FAQ_ITEMS = [
   },
   {
     id: 'faq-5',
-    question: 'Are my files stored permanently?',
-    answer: "No. Uploaded files and generated processing files are temporary and are automatically removed according to the platform's cleanup policy.",
+    question: 'Are my files uploaded or stored?',
+    answer: 'No. Your files are compressed in your own browser. They are never uploaded, so we never see or store them.',
   },
   {
     id: 'faq-6',
@@ -260,101 +258,33 @@ export default function HomePage() {
 
   return (
     <>
-      <SEO title={route.title} description={route.description} path="/">
-        <script type="application/ld+json">
-          {JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            "name": "AIOCompress",
-            "url": "https://aiocompress.com/",
-            "description": "Universal file compression tool for images, videos, audio, PDFs, and more."
-          })}
-        </script>
-        <script type="application/ld+json">
-          {JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "SoftwareApplication",
-            "name": "AIOCompress",
-            "applicationCategory": "UtilitiesApplication",
-            "operatingSystem": "All",
-            "offers": {
-              "@type": "Offer",
-              "price": "0",
-              "priceCurrency": "USD"
-            }
-          })}
-        </script>
-      </SEO>
+      <SEO
+        path="/"
+        schema={[
+          appSchema('AIOCompress', '/', route.description, ['Compress images', 'Compress videos', 'Compress PDFs', 'Compress documents', 'Compress audio', 'Compress folders', 'Exact file size']),
+          faqSchema(FAQ_ITEMS),
+        ]}
+      />
 
 
 
       {/* ── 2. Hero ── */}
-      <section className="hp-hero" aria-labelledby="hero-h1">
+      <section className="hp-hero" aria-labelledby="tool-title">
         <div className="container">
-          <div className="hp-hero__inner" style={{ maxWidth: '1100px' }}>
-            
-            <div className="hp-hero__badge" style={{ 
-              background: '#fff', 
-              border: '1px solid #E5E7EB', 
-              boxShadow: '0 2px 8px rgba(0,0,0,0.04)', 
-              color: '#15171C' 
-            }}>
-              <span style={{ color: 'var(--color-accent)', marginRight: '6px' }}>✦</span>
-              Universal File Compression
-            </div>
-
-            <h1 id="hero-h1" className="h1 hp-hero__title" style={{ lineHeight: 1.05 }}>
-              All in one compression
-              <span className="hp-hero__title-em" style={{ display: 'block', fontSize: '0.65em', marginTop: '0.2em' }}>Compress anything with the highest quality possible.</span>
-            </h1>
-
-            <p className="hp-hero__body" style={{ maxWidth: '760px', margin: '0 auto 2rem', color: '#6F737C' }}>
-              Compress images, videos, PDFs, audio, documents, archives and entire folders with precise control over size, quality, format and structure.
-            </p>
-
-            <div className="hp-hero__actions" style={{ marginBottom: '2.5rem' }}>
-              <button onClick={() => document.getElementById('compressor-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn btn-primary btn-lg btn-pill" style={{ height: '52px', padding: '0 2rem', fontSize: '1rem', fontWeight: 600 }}>
-                Start Compressing
-              </button>
-              <a href="#how-it-works" className="hp-hero__link" style={{ fontWeight: 600, padding: '0 1rem' }}>
-                How It Works &rarr;
-              </a>
-            </div>
-
-            {/* ── Real Usage Counter ── */}
-            <div style={{ marginBottom: '2.5rem' }}>
-              <UsageCounter />
-              <p style={{ fontSize: '0.875rem', color: '#9297A1', marginTop: '0.25rem' }}>Real files processed through AIOCompress</p>
-            </div>
-
-            {/* ── Top Ad Banner ── */}
-            <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'center' }}>
-              <AdSlot placement="top" minHeight={90} maxWidth={728} desktop={true} mobile={true} enabled={true} />
-            </div>
-
-            {/* ── Compression Workspace Preview w/ Rails ── */}
-            <div className="workspace-wrapper" id="compressor-workspace" style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start', margin: '0 auto', gap: '1rem', padding: '0' }}>
-              <AdSlot placement="left-rail" desktop={true} mobile={false} minHeight={600} maxWidth={160} enabled={true} className="hide-mobile" />
-              <div style={{ flex: 1, minWidth: 0, maxWidth: '1000px' }}>
-                <CompressorWorkspace />
-              </div>
-              <AdSlot placement="right-rail" desktop={true} mobile={false} minHeight={600} maxWidth={160} enabled={true} className="hide-mobile" />
-            </div>
-
-
-
-          </div>
+          <ToolShell title="All in one compression" subtitle="Compress anything with the highest quality possible.">
+            <UsageCounter />
+          </ToolShell>
         </div>
       </section>
 
       {/* ── Content Ad ── */}
-      <div className="content-ad-bar" aria-label="Advertisement" role="complementary" style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: '2rem' }}>
+      <div className="hp-ad">
         <AdSlot placement="content" desktop={true} mobile={true} minHeight={90} maxWidth={970} enabled={true} />
       </div>
 
 
       {/* ── 5. Supported Formats ── */}
-      <section className="hp-formats section section-alt" aria-labelledby="formats-heading">
+      <section className="hp-formats hp-section" aria-labelledby="formats-heading">
         <div className="container">
           <div className="hp-section-header">
             <h2 id="formats-heading" className="h2">Compress Almost Any File</h2>
@@ -365,12 +295,10 @@ export default function HomePage() {
                 key={fc.id}
                 to={fc.to}
                 className="format-card"
+                style={{ '--file': fc.color } as React.CSSProperties}
                 id={`format-card-${fc.id}`}
               >
-                <span
-                  className="format-card__icon"
-                  style={{ background: `${fc.color}14`, color: fc.color }}
-                >
+                <span className="format-card__icon">
                   {fc.icon}
                 </span>
                 <div className="format-card__body">
@@ -390,37 +318,37 @@ export default function HomePage() {
               </Link>
             ))}
           </div>
+          <p className="hp-formats__all"><Link to="/tools">See all tools →</Link></p>
         </div>
       </section>
 
       {/* ── 6. How It Works ── */}
-      <section id="how-it-works" className="hp-how section" aria-labelledby="how-heading">
+      <section id="how-it-works" className="hp-how hp-section" aria-labelledby="how-heading">
         <div className="container">
+          <div className="hp-panel hp-panel--dark">
           <div className="hp-section-header">
             <h2 id="how-heading" className="h2">Compress in Three Simple Steps</h2>
           </div>
           <div className="hp-how__grid">
             {HOW_STEPS.map((step, i) => (
-              <div key={step.num} className="how-step">
-                <div className="how-step__icon">{step.icon}</div>
-                {i < HOW_STEPS.length - 1 && (
-                  <div className="how-step__connector" aria-hidden="true" />
-                )}
-                <div className="how-step__num">{step.num}</div>
+              <div key={step.title} className="how-step">
+                <div className="how-step__top">
+                  <span className="how-step__num" aria-hidden="true">{i + 1}</span>
+                  <span className="how-step__icon">{step.icon}</span>
+                </div>
                 <h3 className="how-step__title">{step.title}</h3>
                 <p className="how-step__desc">{step.desc}</p>
               </div>
             ))}
           </div>
+          </div>
         </div>
       </section>
 
       {/* ── 7. Why AIOCompress ── */}
-      <section className="hp-why section section-alt" aria-labelledby="why-heading">
-        <div className="container">
-          <div className="hp-section-header">
-            <h2 id="why-heading" className="h2">Compression Without the Complexity</h2>
-          </div>
+      <section className="hp-why hp-section" aria-labelledby="why-heading">
+        <div className="container hp-split">
+          <h2 id="why-heading" className="h2">Compression Without the Complexity</h2>
           <div className="hp-why__grid">
             {WHY_FEATURES.map((f) => (
               <div key={f.id} className="why-card">
@@ -433,13 +361,13 @@ export default function HomePage() {
         </div>
       </section>
       {/* ── 7.5 Content Ad ── */}
-      <div className="content-ad-bar" aria-label="Advertisement" role="complementary" style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+      <div className="hp-ad">
         <AdSlot placement="content" desktop={true} mobile={true} minHeight={250} maxWidth={728} enabled={true} />
       </div>
       {/* ── 8. Privacy Section ── */}
-      <section className="hp-privacy section" aria-labelledby="privacy-heading">
+      <section className="hp-privacy hp-section" aria-labelledby="privacy-heading">
         <div className="container">
-          <div className="hp-privacy__inner">
+          <div className="hp-panel hp-privacy__inner">
             <div className="hp-privacy__content">
               <div className="hp-privacy__badge">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
@@ -452,63 +380,38 @@ export default function HomePage() {
                 Your Files Aren't Our Product.
               </h2>
               <p className="hp-privacy__body">
-                AIOCompress processes files temporarily so they can be compressed and delivered
-                back to you. Uploaded files, intermediate files and generated outputs are
-                automatically removed according to the application's cleanup policy.
+                AIOCompress compresses your files inside your own browser. They are never
+                uploaded, so nobody else can see, copy or keep them.
               </p>
-              <div className="hp-privacy__highlights">
-                {PRIVACY_HIGHLIGHTS.map((h) => (
-                  <div key={h} className="privacy-highlight">
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                      <path d="M2.5 7.5l3 3 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    {h}
-                  </div>
-                ))}
-              </div>
               <Link to="/privacy" className="hp-privacy__link">
                 Read our full privacy policy →
               </Link>
             </div>
-            <div className="hp-privacy__visual" aria-hidden="true">
-              <div className="privacy-visual">
-                <div className="privacy-visual__shield">
-                  <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-                    <path
-                      d="M32 6L8 18v18c0 12 10 22 24 26 14-4 24-14 24-26V18L32 6z"
-                      fill="#EEF0FF"
-                      stroke="#6366F1"
-                      strokeWidth="2"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M22 33l7 7 13-13"
-                      stroke="#6366F1"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-                <div className="privacy-visual__tag privacy-visual__tag--1">No tracking</div>
-                <div className="privacy-visual__tag privacy-visual__tag--2">Auto-deleted</div>
-                <div className="privacy-visual__tag privacy-visual__tag--3">Temporary</div>
-              </div>
-            </div>
+            <ol className="privacy-steps">
+              {PRIVACY_STEPS.map((step, i) => (
+                <li key={step.title} className="privacy-step">
+                  <span className="privacy-step__num" aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <h3 className="privacy-step__title">{step.title}</h3>
+                    <p className="privacy-step__desc">{step.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>
 
       {/* ── 9. SEO Content ── */}
-      <section className="hp-seo section section-alt" aria-labelledby="seo-heading">
+      <section className="hp-seo hp-section" aria-labelledby="seo-heading">
         <div className="container">
-          <div className="hp-seo__inner">
+          <div className="hp-split">
             <h2 id="seo-heading" className="h2 hp-seo__title">
               Online File Compression Made Simple
             </h2>
             <div className="hp-seo__body">
               <p>
-                AIOCompress is an online file compression tool designed to reduce the size of
+                AIOCompress is a free online file compressor. It reduces the size of
                 images, videos, audio files, PDFs, documents, archives and folders.
               </p>
               <p>
@@ -526,22 +429,20 @@ export default function HomePage() {
       </section>
 
       {/* ── 10. FAQ ── */}
-      <section className="hp-faq section" aria-labelledby="faq-heading">
+      <section className="hp-faq hp-section" aria-labelledby="faq-heading">
         <div className="container">
-          <div className="hp-faq__inner">
-            <div className="hp-section-header">
-              <h2 id="faq-heading" className="h2">Frequently Asked Questions</h2>
-            </div>
+          <div className="hp-split">
+            <h2 id="faq-heading" className="h2">Frequently Asked Questions</h2>
             <Accordion items={FAQ_ITEMS} allowMultiple />
           </div>
         </div>
       </section>
 
       {/* ── 11. ViteNest Section ── */}
-      <section className="hp-vitenest section section-alt" aria-labelledby="vitenest-heading">
+      <section className="hp-vitenest hp-section" aria-labelledby="vitenest-heading">
         <div className="container">
-          <div className="hp-vitenest__inner">
-            <div className="hp-vitenest__logo" aria-hidden="true">VN</div>
+          <div className="hp-panel hp-vitenest__inner">
+            <div>
             <h2 id="vitenest-heading" className="h2 hp-vitenest__title">
               More Free Tools from ViteNest
             </h2>
@@ -549,6 +450,7 @@ export default function HomePage() {
               AIOCompress is part of the ViteNest ecosystem. Explore more practical online tools
               for everyday digital work.
             </p>
+            </div>
             <a
               href="https://vitenest.com/products"
               target="_blank"
