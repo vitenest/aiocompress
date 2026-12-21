@@ -28,6 +28,7 @@ const VITENEST_KEY = /^vn_[a-f0-9]+$/.test(process.env.VITENEST_KEY?.trim() ?? '
 
 // The servers the ad codes load from. Browsers connect to them while the page loads, so ads appear sooner.
 let adOrigins = [];
+let adScripts = [];
 let adOriginsAt = 0;
 function refreshAdOrigins() {
   if (Date.now() - adOriginsAt < 5 * 60_000) return;
@@ -36,17 +37,25 @@ function refreshAdOrigins() {
     .then((res) => res.json())
     .then((data) => {
       const found = new Set();
+      const files = new Set();
       for (const slot of data.slots ?? []) {
         for (const ad of slot.ads ?? []) {
-          for (const [, src] of String(ad.code ?? '').matchAll(/src=["']?((?:https?:)?\/\/[^/"'\s>]+)/gi)) {
-            try { found.add(new URL(src.startsWith('//') ? `https:${src}` : src).origin); } catch { /* not an address */ }
+          for (const [, src] of String(ad.code ?? '').matchAll(/src=["']?((?:https?:)?\/\/[^"'\s>]+)/gi)) {
+            try {
+              const url = new URL(src.startsWith('//') ? `https:${src}` : src);
+              found.add(url.origin);
+              if (/^[\w./%~-]*\.js$|^\/\d+\/\w+$/.test(url.pathname)) files.add(url.href);
+            } catch { /* not an address */ }
           }
         }
       }
       adOrigins = [...found].slice(0, 4);
+      adScripts = [...files].slice(0, 6);
     })
     .catch(() => { /* ads still load, only a little later */ });
 }
+
+const escapeAttr = (text) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 // Usage counter
 app.use('/api', statsRouter);
@@ -126,7 +135,7 @@ app.get(/(.*)/, async (req, res) => {
     html = html.replace('</head>', () => `  <link rel="preconnect" href="https://vitenest.com" crossorigin />
     <link rel="preload" href="https://vitenest.com/embed.js" as="script" />
     <link rel="preload" href="${embed}" as="fetch" crossorigin />
-${adOrigins.map((origin) => `    <link rel="preconnect" href="${origin}" />\n`).join('')}  </head>`);
+${adOrigins.map((origin) => `    <link rel="preconnect" href="${origin}" />\n`).join('')}${adScripts.map((src) => `    <link rel="prefetch" href="${escapeAttr(src)}" as="script" />\n`).join('')}  </head>`);
 
     // Ads are managed at vitenest.com. Deferred, so that it starts after the page itself (see src/main.tsx).
     html = html.replace('</body>', () => `  <script defer src="https://vitenest.com/embed.js" data-site="${VITENEST_KEY}"></script>

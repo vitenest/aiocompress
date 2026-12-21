@@ -20,16 +20,20 @@ const loadSlots = (el: HTMLScriptElement) =>
 // The same devices as the ad manager
 const device = () => (innerWidth < 768 ? 'mobile' : innerWidth < 1024 ? 'tablet' : 'desktop');
 
-/** Resolves once the ad manager has filled the page (or has nothing to fill), so that its own ads always come first. */
+/**
+ * Resolves once the ad manager has filled the page (or has nothing to fill), so that its own ads come first.
+ * Only the first time takes a moment: ads for the later steps of the compressor appear at once.
+ */
+let loaderFinished: Promise<void> | undefined;
 function loaderDone() {
   const filled = () => document.querySelector('[data-vitenest-filled]');
-  return new Promise<void>((resolve) => {
+  return (loaderFinished ??= new Promise<void>((resolve) => {
     const finish = () => setTimeout(resolve, 300); // it fills a page again 200 ms after it changes
     if (filled()) return finish();
     const watch = new MutationObserver(() => filled() && (watch.disconnect(), finish()));
     watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-vitenest-filled'] });
     setTimeout(() => { watch.disconnect(); resolve(); }, 15000);
-  });
+  }));
 }
 
 /** Sent when an ad appears, which can move what is below it */
@@ -83,10 +87,23 @@ export function AdCopy({ source, own }: AdCopyProps) {
       }, { threshold: 0.5 });
       seen.observe(frame);
       window.dispatchEvent(new Event(AD_SHOWN));
+
+      // When the ad manager fills this site's own place after all, its ad shows instead
+      if (ownHost) {
+        const ownAd = new MutationObserver(() => {
+          if (!ownHost.hasAttribute('data-vitenest-filled')) return;
+          ownAd.disconnect();
+          el.replaceChildren();
+        });
+        ownAd.observe(ownHost, { attributes: true, attributeFilter: ['data-vitenest-filled'] });
+        watchers.push(ownAd);
+      }
     });
 
+    const watchers: MutationObserver[] = [];
     return () => {
       stopped = true;
+      watchers.forEach((watcher) => watcher.disconnect());
       el.replaceChildren();
     };
   }, [source, own]);

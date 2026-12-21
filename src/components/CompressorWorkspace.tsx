@@ -68,10 +68,10 @@ const showWorkspace = () => {
     const target = hasAd ? above! : workspace;
     const header = document.querySelector('.site-header')?.getBoundingClientRect().height ?? 64;
     const top = Math.max(0, target.getBoundingClientRect().top + scrollY - header - 16);
-    glideTo(top, Math.min(2200, Math.max(1500, Math.abs(top - scrollY) * 3)));
+    glideTo(top, Math.min(1580, Math.max(1080, Math.abs(top - scrollY) * 2.16)));
   };
   addEventListener(AD_SHOWN, go);
-  setTimeout(go, 1500); // without ads, or when they are slow
+  setTimeout(go, 400); // without ads, or when they are slow
 };
 
 
