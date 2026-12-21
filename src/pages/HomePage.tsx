@@ -452,7 +452,7 @@ export default function HomePage() {
             </p>
             </div>
             <a
-              href="https://vitenest.com/products"
+              href="https://vitenest.com/tools"
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-primary btn-lg btn-pill"

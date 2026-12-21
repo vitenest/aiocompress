@@ -58,7 +58,7 @@ export function Header() {
             ))}
             <li>
               <a
-                href="https://vitenest.com/products"
+                href="https://vitenest.com/tools"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="site-header__nav-link"
@@ -224,7 +224,7 @@ function MobileMenu({ open, onClose }: MobileMenuProps) {
 
         <div className="mobile-menu__footer">
           <a
-            href="https://vitenest.com/products"
+            href="https://vitenest.com/tools"
             target="_blank"
             rel="noopener noreferrer"
             className="mobile-menu__more-tools"

@@ -88,7 +88,7 @@ export function Footer() {
               AIOCompress is part of the ViteNest ecosystem.
             </p>
             <a
-              href="https://vitenest.com/products"
+              href="https://vitenest.com/tools"
               target="_blank"
               rel="noopener noreferrer"
               className="site-footer__cta-btn"

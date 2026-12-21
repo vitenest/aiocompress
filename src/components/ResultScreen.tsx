@@ -73,7 +73,7 @@ export function ResultScreen({ originalBytes, compressedBytes, filesProcessed, p
         <p style={{ color: 'var(--color-text-sec)', marginBottom: '1.5rem' }}>
           AIOCompress is part of the ViteNest ecosystem. Explore more practical tools designed for everyday digital work.
         </p>
-        <a href="https://vitenest.com/products" target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+        <a href="https://vitenest.com/tools" target="_blank" rel="noopener noreferrer" className="btn btn-primary">
           Explore All ViteNest Tools ↗
         </a>
       </div>
