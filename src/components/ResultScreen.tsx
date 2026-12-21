@@ -22,6 +22,8 @@ export function ResultScreen({ originalBytes, compressedBytes, filesProcessed, p
 
   return (
     <div className="result-screen" style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
+      <AdSlot placement="result-top" />
+
       <h2 className="h2" style={{ marginBottom: '0.75rem' }}>{smaller ? `${percent}% smaller` : 'No space saved'}</h2>
       <p className="result-sizes">
         {formatBytes(originalBytes)} <span aria-label="to">→</span> <strong>{formatBytes(compressedBytes)}</strong>
@@ -46,14 +48,22 @@ export function ResultScreen({ originalBytes, compressedBytes, filesProcessed, p
       </div>
 
       <div className="result-links">
-        <button type="button" className="btn btn-ghost" onClick={onAdjust}>Change settings</button>
-        <button type="button" className="btn btn-ghost" onClick={onRestart}>Compress another file</button>
+        <button type="button" className="btn btn-secondary result-option" onClick={onAdjust}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+            <circle cx="9" cy="6" r="2" fill="#fff" /><circle cx="15" cy="12" r="2" fill="#fff" /><circle cx="8" cy="18" r="2" fill="#fff" />
+          </svg>
+          Change settings
+        </button>
+        <button type="button" className="btn btn-secondary result-option" onClick={onRestart}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          Compress another file
+        </button>
       </div>
 
-      {/* RESULT AD */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: '2rem' }}>
-        <AdSlot placement="result" />
-      </div>
+      <AdSlot placement="result" />
 
       <hr style={{ border: 'none', borderTop: '1px solid var(--color-border)', marginBottom: '3rem' }} />
 

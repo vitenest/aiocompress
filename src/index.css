@@ -478,6 +478,16 @@ input, select, textarea {
   margin-block: var(--space-6);
 }
 
+.ad-place--result-top {
+  margin-bottom: var(--space-6);
+}
+
+/* Ads fill places inline, so a narrow one sits in the middle */
+.ad-place[data-vitenest-filled] {
+  display: flex;
+  justify-content: center;
+}
+
 /* Keeps the upload box from jumping down when the ad arrives */
 .ad-place--top {
   min-height: 100px;

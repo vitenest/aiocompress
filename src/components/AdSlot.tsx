@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 
-export type AdPlacement = 'top' | 'left-rail' | 'right-rail' | 'content' | 'result';
+export type AdPlacement = 'top' | 'left-rail' | 'right-rail' | 'content' | 'result-top' | 'result';
 
 /**
  * Place names for the ViteNest ad manager (vitenest.com/embed.js). "Find ad places" there lists them,
@@ -11,6 +11,7 @@ const VITENEST_PLACES: Record<AdPlacement, string> = {
   'left-rail': 'left-side',
   'right-rail': 'right-side',
   content: 'between-sections',
+  'result-top': 'above-download',
   result: 'download-screen',
 };
 
