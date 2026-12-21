@@ -54,21 +54,40 @@ function glideTo(top: number, duration: number) {
 /**
  * Brings the compressor into view with the new ad above it, once that ad has arrived:
  * the visitor sees the ad, and the compressor right below it.
+ * For the result it goes on, past the ads above, to the result and the ad below its buttons.
  */
-const showWorkspace = () => {
+const showWorkspace = (toResult = false) => {
   let started = false;
   const go = () => {
     if (started) return;
     started = true;
     removeEventListener(AD_SHOWN, go);
-    const workspace = document.getElementById('compressor-workspace');
-    if (!workspace) return;
-    const above = workspace.previousElementSibling;
-    const hasAd = above?.matches('.ad-group') && above.getBoundingClientRect().height > 20;
-    const target = hasAd ? above! : workspace;
-    const header = document.querySelector('.site-header')?.getBoundingClientRect().height ?? 64;
-    const top = Math.max(0, target.getBoundingClientRect().top + scrollY - header - 16);
-    glideTo(top, Math.min(1580, Math.max(1080, Math.abs(top - scrollY) * 2.16)));
+    // The ads of a step all appear together: measure once they are drawn
+    requestAnimationFrame(() => {
+      const workspace = document.getElementById('compressor-workspace');
+      if (!workspace) return;
+      const header = document.querySelector('.site-header')?.getBoundingClientRect().height ?? 64;
+      const pageTop = (el: Element) => el.getBoundingClientRect().top + scrollY;
+      let top: number;
+      const heading = toResult ? workspace.querySelector('.result-screen h2') : null;
+      if (heading) {
+        top = pageTop(heading) - header - 24;
+        // The ad below the buttons in view too, above the bottom ad bar, but never past the Download button
+        const adBelow = workspace.querySelector('.result-links')?.nextElementSibling;
+        const download = workspace.querySelector('.result-screen .btn-primary, .result-screen button');
+        const bar = Math.min(110, innerHeight * 0.12);
+        if (adBelow && adBelow.getBoundingClientRect().height > 20 && download) {
+          const needed = pageTop(adBelow) + adBelow.getBoundingClientRect().height - (innerHeight - bar);
+          top = Math.max(top, Math.min(needed, pageTop(download) - header - 16));
+        }
+      } else {
+        const above = workspace.previousElementSibling;
+        const hasAd = above?.matches('.ad-group') && above.getBoundingClientRect().height > 20;
+        top = pageTop(hasAd ? above! : workspace) - header - 16;
+      }
+      top = Math.max(0, top);
+      glideTo(top, Math.min(1580, Math.max(1080, Math.abs(top - scrollY) * 2.16)));
+    });
   };
   addEventListener(AD_SHOWN, go);
   setTimeout(go, 400); // without ads, or when they are slow
@@ -153,7 +172,7 @@ export function CompressorWorkspace({
       }
       setResult(next);
       setWorkflowState('completed');
-      showWorkspace();
+      showWorkspace(true);
     } catch (err) {
       if (controller.signal.aborted) return;
       setCompressError(err instanceof Error ? err.message : 'Compression failed. Please try again.');
