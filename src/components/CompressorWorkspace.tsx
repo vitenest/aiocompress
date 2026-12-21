@@ -26,22 +26,53 @@ import { ResultScreen } from './ResultScreen';
 import { AdSlot } from './AdSlot';
 import { AD_SHOWN } from './AdCopy';
 
-/** Brings the compressor into view. The ads above it scroll past on the way. */
-const showWorkspace = () => setTimeout(() => {
-  const workspace = document.getElementById('compressor-workspace');
-  if (!workspace) return;
-  const show = () => workspace.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  show();
-  // An ad that arrives above it a moment later pushes it down: follow it, unless the visitor scrolls themselves
-  const visitorScrolls = ['wheel', 'touchmove', 'keydown'];
+/** Scrolls slowly, so that the ads on the way are seen. Stops when the visitor scrolls themselves. */
+function glideTo(top: number, duration: number) {
+  const from = scrollY;
+  const distance = top - from;
+  if (Math.abs(distance) < 4) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return scrollTo({ top, behavior: 'instant' });
+  let stopped = false;
+  const visitorScrolls = ['wheel', 'touchstart', 'keydown'];
   const stop = () => {
-    removeEventListener(AD_SHOWN, show);
+    stopped = true;
     visitorScrolls.forEach((type) => removeEventListener(type, stop));
   };
-  addEventListener(AD_SHOWN, show);
   visitorScrolls.forEach((type) => addEventListener(type, stop, { passive: true }));
-  setTimeout(stop, 4000);
-}, 50);
+  const begin = performance.now();
+  const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+  const frame = (now: number) => {
+    if (stopped) return;
+    const progress = Math.min(1, (now - begin) / duration);
+    scrollTo({ top: from + distance * ease(progress), behavior: 'instant' });
+    if (progress < 1) requestAnimationFrame(frame);
+    else stop();
+  };
+  requestAnimationFrame(frame);
+}
+
+/**
+ * Brings the compressor into view with the new ad above it, once that ad has arrived:
+ * the visitor sees the ad, and the compressor right below it.
+ */
+const showWorkspace = () => {
+  let started = false;
+  const go = () => {
+    if (started) return;
+    started = true;
+    removeEventListener(AD_SHOWN, go);
+    const workspace = document.getElementById('compressor-workspace');
+    if (!workspace) return;
+    const above = workspace.previousElementSibling;
+    const hasAd = above?.matches('.ad-group') && above.getBoundingClientRect().height > 20;
+    const target = hasAd ? above! : workspace;
+    const header = document.querySelector('.site-header')?.getBoundingClientRect().height ?? 64;
+    const top = Math.max(0, target.getBoundingClientRect().top + scrollY - header - 16);
+    glideTo(top, Math.min(2200, Math.max(1500, Math.abs(top - scrollY) * 3)));
+  };
+  addEventListener(AD_SHOWN, go);
+  setTimeout(go, 1500); // without ads, or when they are slow
+};
 
 
 /* ─────────────────────────────────────────────
