@@ -488,13 +488,11 @@ input, select, textarea {
   justify-content: center;
 }
 
-/* Keeps the upload box from jumping down when the ad arrives */
 .ad-place--top {
-  min-height: 100px;
   margin-block: var(--space-5);
 }
 
-.ad-place:not([data-vitenest-filled]):not(.ad-place--top):not(.ad-place--preview) {
+.ad-place:not([data-vitenest-filled]):not(.ad-place--preview) {
   display: none;
 }
 

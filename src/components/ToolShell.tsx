@@ -21,9 +21,10 @@ export function ToolShell({
 }) {
   return (
     <div className="tool-shell">
-      <div className="tool-shell__rail">
+      {/* An <aside>: the "Sidebar" place of the ViteNest ad manager puts its ad here */}
+      <aside className="tool-shell__rail" aria-label="Advertisement">
         <AdSlot placement="left-rail" />
-      </div>
+      </aside>
       <div className="tool-shell__main">
         <h1 id="tool-title" className="tool-shell__title">{title}</h1>
         <p className="tool-shell__subtitle">{subtitle}</p>
@@ -31,9 +32,9 @@ export function ToolShell({
         <CompressorWorkspace accept={accept} filterType={filterType} preset={preset} />
         {children}
       </div>
-      <div className="tool-shell__rail">
+      <aside className="tool-shell__rail" aria-label="Advertisement">
         <AdSlot placement="right-rail" />
-      </div>
+      </aside>
     </div>
   );
 }
