@@ -515,6 +515,10 @@ input, select, textarea {
   content: attr(data-label);
 }
 
+.sidebar-copy:empty {
+  display: none;
+}
+
 .tool-shell__rail .ad-place--preview:not([data-vitenest-filled]) {
   min-height: 600px;
 }
