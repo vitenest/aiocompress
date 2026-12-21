@@ -63,7 +63,7 @@ export function ResultScreen({ originalBytes, compressedBytes, filesProcessed, p
         </button>
       </div>
 
-      <AdSlot placement="result" />
+      <AdSlot placement="result" fallback="footer" />
 
       <hr style={{ border: 'none', borderTop: '1px solid var(--color-border)', marginBottom: '3rem' }} />
 

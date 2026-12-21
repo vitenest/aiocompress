@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { AdCopy } from './AdCopy';
 
 export type AdPlacement = 'top' | 'left-rail' | 'right-rail' | 'content' | 'result-top' | 'result';
 
@@ -22,16 +23,26 @@ const isLocalhost = () => ['localhost', '127.0.0.1'].includes(window.location.ho
 const never = () => () => {};
 const useInBrowser = <T,>(read: () => T) => useSyncExternalStore<T | undefined>(never, read, () => undefined);
 
-/** A place that the ViteNest ad manager fills with the ad added to it there. It stays hidden while it has none. */
-export function AdSlot({ placement }: { placement: AdPlacement }) {
+/**
+ * A place that the ViteNest ad manager fills with the ad added to it there. It stays hidden while it has none.
+ * With `fallback`, it shows the ad of that ready ViteNest place instead, such as "sidebar", until it has one of its own.
+ */
+export function AdSlot({ placement, fallback }: { placement: AdPlacement; fallback?: string }) {
   const isPreview = useInBrowser(isLocalhost);
   const place = VITENEST_PLACES[placement];
-  return (
+  const host = (
     <div
       className={`ad-place ad-place--${placement} ${isPreview ? 'ad-place--preview' : ''}`}
       data-vitenest-slot={place}
       data-label={`Ad place: ${place.replace(/-/g, ' ')}`}
     />
+  );
+  if (!fallback) return host;
+  return (
+    <div className="ad-group">
+      {host}
+      <AdCopy source={fallback} own={place} />
+    </div>
   );
 }
 

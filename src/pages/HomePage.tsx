@@ -279,7 +279,7 @@ export default function HomePage() {
 
       {/* ── Content Ad ── */}
       <div className="hp-ad">
-        <AdSlot placement="content" />
+        <AdSlot placement="content" fallback="after-content" />
       </div>
 
 

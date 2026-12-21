@@ -1,7 +1,6 @@
 import type React from 'react';
 import type { Preset } from '../data/toolPages';
 import { AdSlot } from './AdSlot';
-import { SidebarCopy } from './SidebarCopy';
 import { CompressorWorkspace } from './CompressorWorkspace';
 
 /** The compressor under a centred title, with ad places above it and on both sides. */
@@ -34,8 +33,7 @@ export function ToolShell({
         {children}
       </div>
       <aside className="tool-shell__rail" aria-label="Advertisement">
-        <AdSlot placement="right-rail" />
-        <SidebarCopy />
+        <AdSlot placement="right-rail" fallback="sidebar" />
       </aside>
     </div>
   );

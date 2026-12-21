@@ -17,9 +17,10 @@ const HUBS: Record<ToolPage['group'], string> = {
   Guide: '/compression-guide',
 };
 
-const Ad = () => (
+// Only the first one also shows the "After the content" ad while it has none of its own
+const Ad = ({ first = false }: { first?: boolean }) => (
   <div className="seo-ad">
-    <AdSlot placement="content" />
+    <AdSlot placement="content" fallback={first ? 'after-content' : undefined} />
   </div>
 );
 
@@ -53,7 +54,7 @@ export function SeoToolPage({ page }: { page: ToolPage }) {
           <ToolShell title={page.h1} subtitle={page.answer} accept={page.accept} filterType={page.filterType} preset={page.preset} />
         </section>
 
-        <Ad />
+        <Ad first />
 
         <div className="seo-content">
           {page.sections.map((section, i) => (

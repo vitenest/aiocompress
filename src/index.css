@@ -515,8 +515,16 @@ input, select, textarea {
   content: attr(data-label);
 }
 
-.sidebar-copy:empty {
+.ad-copy:empty {
   display: none;
+}
+
+.ad-copy {
+  margin-block: var(--space-6);
+}
+
+.tool-shell__rail .ad-copy {
+  margin-block: 0;
 }
 
 .tool-shell__rail .ad-place--preview:not([data-vitenest-filled]) {
