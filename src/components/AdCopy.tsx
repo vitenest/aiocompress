@@ -74,6 +74,15 @@ export function AdCopy({ source, own }: AdCopyProps) {
       frame.setAttribute('scrolling', 'no');
       frame.style.cssText = `display:block;border:0;margin:0 auto;max-width:100%;width:${slot.width ? `${slot.width}px` : '100%'};height:${slot.height ?? 250}px`;
       el.replaceChildren(frame);
+      // Shown once the ad itself has loaded in its frame (the page scrolls to it then), or after a moment at most
+      let announced = false;
+      const announce = () => {
+        if (announced || stopped) return;
+        announced = true;
+        window.dispatchEvent(new Event(AD_SHOWN));
+      };
+      frame.addEventListener('load', announce, { once: true });
+      setTimeout(announce, 900);
       const doc = frame.contentWindow!.document;
       doc.open();
       doc.write(`<!doctype html><html><head><base target="_blank"><style>body{margin:0;overflow:hidden}</style></head><body>${ad.code}</body></html>`);
@@ -86,7 +95,6 @@ export function AdCopy({ source, own }: AdCopyProps) {
         navigator.sendBeacon?.(`${base(loader)}/seen?slot=${encodeURIComponent(slot.key)}&ad=${encodeURIComponent(ad.id)}`);
       }, { threshold: 0.5 });
       seen.observe(frame);
-      window.dispatchEvent(new Event(AD_SHOWN));
 
       // When the ad manager fills this site's own place after all, its ad shows instead
       if (ownHost) {

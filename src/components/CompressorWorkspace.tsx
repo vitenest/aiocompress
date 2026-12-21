@@ -90,7 +90,7 @@ const showWorkspace = (toResult = false) => {
     });
   };
   addEventListener(AD_SHOWN, go);
-  setTimeout(go, 400); // without ads, or when they are slow
+  setTimeout(go, 1000); // without ads, or when they are slow
 };
 
 
@@ -325,10 +325,14 @@ export function CompressorWorkspace({
   const totalSize = files.reduce((s, f) => s + f.size, 0);
   // Each step has new ads above and below the compressor: settings, compressing and the download
   const step = isEmpty ? '' : workflowState === 'upload' ? 'settings' : workflowState;
+  // Each new step shows other ad units than the step before, so that the visitor sees new ads
+  const stepCount = useRef({ step: '', n: 0 });
+  if (stepCount.current.step !== step) stepCount.current = { step, n: stepCount.current.n + 1 };
+  const odd = stepCount.current.n % 2 === 1;
 
   return (
     <>
-      {step && <AdSlot key={`above-${step}`} placement="step-above" fallback="top" />}
+      {step && <AdSlot key={`above-${step}`} placement="step-above" fallback={odd ? 'top' : 'after-content'} />}
       <section
         id="compressor-workspace"
         className="workspace-section"
@@ -467,7 +471,7 @@ export function CompressorWorkspace({
           </div>
         </div>
       </section>
-      {step && <AdSlot key={`below-${step}`} placement="step-below" fallback="footer" />}
+      {step && <AdSlot key={`below-${step}`} placement="step-below" fallback={odd ? 'footer' : 'top'} />}
 
       {/* ── Hidden inputs ── */}
       <input
